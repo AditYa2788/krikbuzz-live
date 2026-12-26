@@ -18,7 +18,7 @@ Next: more WebSocket servers behind a load balancer, recent balls kept in memory
 - [x] The live link opens in a fresh browser profile
 - [x] README: setup, `.env.example`, test logins, feature status, AI usage log
 - [x] ARCHITECTURE: diagram, data model, trade-offs
-- [x] Required endpoints and names kept exactly (17 contract tests pass on the live link)
+- [x] Required endpoints and names kept exactly (18 contract tests pass on the live link)
 - [ ] **Aditya:** read the form's statement, "I built this myself and understand every line", before ticking it
 - [ ] **Aditya:** try voice Ask with a real microphone, and wicket alerts in your normal Chrome
 - [ ] **Aditya:** the live link must stay up until 31 January, so leave the Azure server running

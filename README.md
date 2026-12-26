@@ -25,7 +25,7 @@ These accounts are for the demo only. You can watch without logging in. Predicti
 | G1 Two instances | ✅ | `api1` and `api2` behind Caddy, joined by Redis pub/sub |
 | G2 Innings summary | ✅ | A summary and 3 highlights when an innings ends |
 | Bonus: offline scorecard (PWA) | ✅ | Opens without a network and shows the last saved scorecard |
-| Bonus: wicket notifications | ⚠️ | Received in Edge. In automated Chrome, sign-up worked but no notification arrived within 60 s |
+| Bonus: wicket notifications | ✅ | Received in Chrome and Edge within 5 s of a wicket. The computer must allow notifications |
 | Bonus: voice Ask | ⚠️ | Records a short question, turns it into text with Groq Whisper, and reads the answer aloud. Recordings are not stored. Tested with recorded speech, not yet with a real microphone |
 
 **How commentary uses AI.** The match bowls about 34,000 balls a day, and the free AI quota is far smaller. So the AI writes reusable lines for each kind of ball ("caught", "four"), and the server fills in the players. While someone is watching, wickets and sixes also get a line written for that exact ball, up to a daily limit. If no AI line is available, a built-in template is used.
