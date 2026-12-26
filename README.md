@@ -26,7 +26,7 @@ These accounts are for the demo only. You can watch without logging in. Predicti
 | G2 Innings summary | ✅ | A summary and 3 highlights when an innings ends |
 | Bonus: offline scorecard (PWA) | ✅ | Opens without a network and shows the last saved scorecard |
 | Bonus: wicket notifications | ✅ | Received in Chrome and Edge within 5 s of a wicket. The computer must allow notifications |
-| Bonus: voice Ask | ⚠️ | Records a short question, turns it into text with Groq Whisper, and reads the answer aloud. Recordings are not stored. Tested with recorded speech, not yet with a real microphone |
+| Bonus: voice Ask | ⚠️ | Records a short question, turns it into text with Groq Whisper, and reads the answer aloud. Chrome on a computer also shows the words live. Our server does not store recordings |
 
 **How commentary uses AI.** The match bowls about 34,000 balls a day, and the free AI quota is far smaller. So the AI writes reusable lines for each kind of ball ("caught", "four"), and the server fills in the players. While someone is watching, wickets and sixes also get a line written for that exact ball, up to a daily limit. If no AI line is available, a built-in template is used.
 

@@ -1,6 +1,7 @@
 # Build log (newest first)
 
 ## 27 Dec 2026
+- **Voice Ask shows words while the fan talks, and says when to start.** "Speak now" appears only once the microphone delivers sound, because Bluetooth headsets take a moment. Live words come from the browser's own speech recognition on the same recording (Chrome on a computer). The final text still comes from Whisper, which is more accurate, and the live words are the backup if Whisper fails.
 - **Fixed: voice Ask stopped listening after a mouse click.** Any short noise counted as speech, so the clip ended before the question and came back as ".". It now needs 0.3 s of sound first, and unclear recordings get a "please try again" message, not a wrong answer.
 - **Voice Ask records a clip and uses Groq Whisper, not the browser's speech recognition.** The browser feature failed with a real microphone and gave no useful reason. Recording works in more browsers, shows the sound level, and can tell when the microphone is silent. Trade-off: 100 free requests a day on each of two models.
 - **Turning on wicket alerts shows a test notification.** On Aditya's PC, Windows was hiding all notifications, and nothing in the app showed it.

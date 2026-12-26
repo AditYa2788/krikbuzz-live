@@ -29,6 +29,7 @@ export function Ask() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [ready, setReady] = useState(false);
   const [level, setLevel] = useState(0);
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
   const [mic, setMic] = useState('');
@@ -49,12 +50,14 @@ export function Ask() {
   const listen = async () => {
     if (listening) return recording.current?.stop();
     if (!canRecord) return setError('This browser cannot record sound. Please type your question.');
-    setError(null); setListening(true);
+    setError(null); setQuestion(''); setReady(false); setListening(true);
     try {
-      recording.current = await record(mic, setLevel);
-      const audio = await recording.current.done;
+      recording.current = await record(mic, { onReady: () => setReady(true), onLevel: setLevel, onWords: setQuestion });
+      const { audio, words } = await recording.current.done;
       setListening(false); setBusy(true);
-      const { question: heard } = await api<{ question: string }>(`${MATCH}/ask/voice`, audio);
+      const heard = await api<{ question: string }>(`${MATCH}/ask/voice`, audio)
+        .then((reply) => reply.question || words)
+        .catch((err) => { if (words) return words; throw err; });
       if (!heard) throw new UnclearSpeechError('I could not make out a question. Speak a little closer to the microphone, choose another one below, or type your question.');
       setQuestion(heard);
       await ask(heard, true);
@@ -69,13 +72,13 @@ export function Ask() {
       <p className="text-sm text-soft">Answers come only from this match's data.</p>
       <form className="flex flex-wrap gap-2" onSubmit={(e: FormEvent) => { e.preventDefault(); void ask(question); }}>
         <label className="sr-only" htmlFor="question">Question about the match</label>
-        <input id="question" className={`${field} flex-[1_1_100%]`} value={question} maxLength={300} autoComplete="off" placeholder="Who is the top scorer?" onChange={(e) => setQuestion(e.target.value)} />
-        <button className={`${primaryButton} flex-1`} disabled={busy || !question.trim()}>{busy ? 'Checking the scorebook' : 'Ask'}</button>
+        <input id="question" className={`${field} flex-[1_1_100%]`} value={question} maxLength={300} readOnly={listening} autoComplete="off" placeholder={listening ? 'Your words appear here' : 'Who is the top scorer?'} onChange={(e) => setQuestion(e.target.value)} />
+        <button className={`${primaryButton} flex-1`} disabled={busy || listening || !question.trim()}>{busy ? 'Checking the scorebook' : 'Ask'}</button>
         <button type="button" className={plainButton} aria-pressed={listening} disabled={busy} onClick={listen}>{listening ? 'Listening, tap to stop' : 'Ask by voice'}</button>
       </form>
       {listening && (
         <div className="space-y-1" role="status">
-          <p className="text-sm">Listening. Ask your question, then pause.</p>
+          <p className={ready ? 'font-semibold text-pitch' : 'text-sm text-soft'}>{ready ? 'Speak now. Pause when you are done.' : 'Opening the microphone. Wait a moment.'}</p>
           <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-line"><div className="h-full bg-pitch" style={{ width: `${Math.min(100, level * 700)}%` }} /></div>
         </div>
       )}
