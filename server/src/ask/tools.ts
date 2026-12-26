@@ -67,7 +67,7 @@ export const TOOLS: Record<string, (context: Context) => ToolResult | null> = {
   current_score: ({ board }) => {
     const { battingTeam, runs, wickets, overs } = board.current;
     return result(`${battingTeam} are ${runs}/${wickets} after ${overs} overs.${board.target ? ` The target is ${board.target}.` : ''}`,
-      { battingTeam, runs, wickets, overs, innings: board.innings, target: board.target, ballsLeft: board.ballsLeft });
+      { battingTeam, runs, wickets, overs, innings: board.innings, target: board.target ?? 'set when the first innings ends', ballsLeft: board.ballsLeft });
   },
   innings_score: ({ board, plan }) => {
     const card = board.inningsCards[(plan.innings ?? 1) - 1];
@@ -100,7 +100,7 @@ export const TOOLS: Record<string, (context: Context) => ToolResult | null> = {
       .map((b) => ({ ...b, economy: runRate(b.runs, b.legalBalls) })).sort((a, b) => a.economy - b.economy);
     if (!best) return result('No bowler has finished an over yet.', { bestEconomy: null });
     return result(`${best.name} (${best.team}) is the most economical, giving ${best.economy} runs an over in ${best.overs} overs.`,
-      { mostEconomical: best.name, team: best.team, economy: best.economy, overs: best.overs }, best.name, best.economy);
+      { mostEconomical: best.name, team: best.team, economy: best.economy, overs: best.overs }, best.name);
   },
   dot_balls: ({ board, balls }) => {
     const dots = balls.filter((ball) => ball.innings === board.innings && ball.legal && ball.runs === 0).length;

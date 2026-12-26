@@ -90,14 +90,16 @@ Other message types are `hello`, `score`, `commentary`, `chat`, `prediction_resu
 
 ## Test results
 
-- **Unit tests:** 42, covering the scoreboard, 200 full simulated matches, the replay race, prediction rules, AI guardrails and moderation.
-- **Contract tests:** 18, run against the live link and, in CI, against a fresh copy of the whole stack.
+- **Unit tests:** 69, covering the scoreboard, 200 full simulated matches, the replay race, prediction rules, AI guardrails and moderation.
+- **Contract tests:** 21, run against the live link and, in CI, against a fresh copy of the whole stack.
 - **50-client test** (`loadtest/ws50.ts`, 27 December 2026), run for a minute each time from a home connection in India against the live link:
 
 | Run | Result | Median | 95% within | Slowest | Clients with every ball |
 |---|---|---|---|---|---|
 | 1 | Pass | 65 ms | 246 ms | 259 ms | 50 of 50 |
 | 2 | Pass | 11 ms | 94 ms | 196 ms | 50 of 50 |
+
+With **500 clients** connected from the server itself through the public link, all 500 got every ball, and the slowest delivery took 135 ms.
 
 A run passes only if every delivery takes under 1 second. The test also reconnects with an old `since`, and every missed ball arrived in order with no duplicates. The two computers' clocks are matched to within about 15 ms, so very small times are approximate.
 

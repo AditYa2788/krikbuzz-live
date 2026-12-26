@@ -57,6 +57,7 @@ describe('Ask planning', () => {
   it('turns down a wording that is not a sentence', () => {
     expect(readsLikeASentence('Virat Kohli made 52 runs.')).toBe(true);
     expect(readsLikeASentence('20')).toBe(false);
+    expect(readsLikeASentence('The target is null.')).toBe(false);
     expect(readsLikeASentence('He took 1 wicket from 6 legalBallsBowled.')).toBe(false);
   });
   it('refuses the future, other topics and instructions', () => {

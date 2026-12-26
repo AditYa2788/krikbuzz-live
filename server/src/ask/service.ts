@@ -60,19 +60,23 @@ export function readPlan(reply: unknown): Plan | null {
   };
 }
 
-/** Not a bare number, and no leaked field name such as "legalBallsBowled". */
+/** Not a bare number, and no leaked field such as "legalBallsBowled" or "null". */
 export const readsLikeASentence = (text: string) =>
-  text.length <= 400 && text.trim().split(/\s+/).length >= 3 && !/[a-z][A-Z]/.test(text.replace(/\bMc[A-Z]/g, ''));
+  text.length <= 400 && text.trim().split(/\s+/).length >= 3 && !/\b(null|undefined)\b/i.test(text) && !/[a-z][A-Z]/.test(text.replace(/\bMc[A-Z]/g, ''));
 
 async function choosePlan(question: string, cycle: number): Promise<Plan> {
   // The same question always needs the same tool, so the choice is cached. The facts never are.
-  const key = `ask-plan:${cycle}:${question.toLowerCase().replace(/\s+/g, ' ')}`;
-  const cached = await redis.get(key);
+  const asked = question.toLowerCase().replace(/[?!.\s]+/g, ' ').trim();
+  // Player names change from match to match, so a choice that may depend on them is kept per match.
+  const anyMatch = `ask-plan:any:${asked}`;
+  const thisMatch = `ask-plan:${cycle}:${asked}`;
+  const cached = (await redis.get(anyMatch)) ?? (await redis.get(thisMatch));
   if (cached) return JSON.parse(cached) as Plan;
   const reply = await askLlm({ task: 'ask', system: PLAN_PROMPT, input: { question, players: playersOf(cycle) }, timeoutMs: 4000 });
   const plan = readPlan(reply);
   if (!plan) return planByKeywords(question, cycle);
-  await redis.set(key, JSON.stringify(plan), 'EX', 3600);
+  if (plan.tool === 'none' || plan.player) await redis.set(thisMatch, JSON.stringify(plan), 'EX', 3600);
+  else await redis.set(anyMatch, JSON.stringify(plan), 'EX', 86_400);
   return plan;
 }
 
