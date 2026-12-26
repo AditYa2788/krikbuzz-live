@@ -103,5 +103,6 @@ The site first ran in Sydney, where the same test from the same connection faile
 
 ## AI usage log
 
-- **Building:** Claude Code (Anthropic) was used for coding, tests, documentation and deployment.
+- **My part:** the idea and direction, the project brief with its scope and priorities, the choice of hosting, the accounts and keys, and the final decisions.
+- **With AI assistance:** Claude Code (Anthropic) was used for implementation, debugging, tests, documentation and deployment.
 - **In the product:** Groq (`gpt-oss-120b`, `gpt-oss-20b`, `gpt-oss-safeguard-20b`, `qwen3.8-27b`) and Google Gemini (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`), on free tiers, for commentary, Ask, moderation and summaries.
