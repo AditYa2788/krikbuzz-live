@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Deploys the latest pushed commit: pull, rebuild, then check the live link.
+set -euo pipefail
+HOST="${DEPLOY_HOST:-16.178.63.211}"
+KEY="${DEPLOY_KEY:-$HOME/.ssh/krikbuzz.pem}"
+SITE="${SITE_ADDRESS:-16-178-63-211.sslip.io}"
+
+ssh -i "$KEY" -o ConnectTimeout=15 "ec2-user@$HOST" "SITE_ADDRESS=$SITE bash -s" <<'REMOTE'
+set -euo pipefail
+[ -d krikbuzz-live ] || git clone -q https://github.com/AditYa2788/krikbuzz-live.git
+cd krikbuzz-live
+git pull -q --ff-only
+docker compose --env-file ~/krikbuzz.env build -q api1
+docker compose --env-file ~/krikbuzz.env up -d --remove-orphans --quiet-pull
+docker compose --env-file ~/krikbuzz.env ps --format '{{.Service}} {{.Status}}'
+REMOTE
+
+for _ in $(seq 1 20); do
+  if curl -fsS -m 5 "https://$SITE/api/health"; then echo; exit 0; fi
+  sleep 3
+done
+echo "Health check failed" >&2
+exit 1

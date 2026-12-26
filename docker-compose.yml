@@ -1,0 +1,60 @@
+# Production: docker compose --env-file ~/krikbuzz.env up -d --build
+x-api: &api
+  build: ./server
+  image: krikbuzz-server
+  restart: always
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
+
+x-env: &env
+  DATABASE_URL: postgres://krikbuzz:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/krikbuzz
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_DB: krikbuzz
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U krikbuzz -d krikbuzz"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  api1:
+    <<: *api
+    environment: { <<: *env, INSTANCE_NAME: api1 }
+
+  api2:
+    <<: *api
+    environment: { <<: *env, INSTANCE_NAME: api2 }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: always
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [api1, api2]
+
+volumes:
+  pgdata:
+  caddy_data:
