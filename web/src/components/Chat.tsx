@@ -7,7 +7,7 @@ export function Chat({ messages, user, onLogin }: { messages: ChatMessage[] | nu
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const list = useRef<HTMLOListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
 
   // Follow new messages, but not while the fan is reading older ones.
@@ -26,15 +26,17 @@ export function Chat({ messages, user, onLogin }: { messages: ChatMessage[] | nu
   return (
     <div className="flex flex-col gap-3">
       {!messages ? <Skeleton rows={5} label="Loading the chat" /> : (
-        <ol ref={list} role="log" aria-label="Chat messages" tabIndex={0} className="h-80 space-y-2 overflow-y-auto rounded border border-line bg-paper p-3"
+        <div ref={list} role="log" aria-label="Chat messages" tabIndex={0} className="h-80 overflow-y-auto rounded border border-line bg-paper p-3"
           onScroll={(e) => { const el = e.currentTarget; atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }}>
-          {messages.length === 0 && <li><Empty>No messages yet. Say something about the match.</Empty></li>}
-          {messages.map((m) => (
+          {messages.length === 0 && <Empty>No messages yet. Say something about the match.</Empty>}
+          <ol className="space-y-2">
+            {messages.map((m) => (
             <li key={m.id} className={`w-fit max-w-[85%] rounded px-3 py-2 wrap-anywhere ${m.userId === user?.id ? 'ml-auto bg-pitch text-white' : 'bg-card'}`}>
               <span className="block text-xs opacity-80">{m.name}</span>{m.text}
             </li>
           ))}
-        </ol>
+          </ol>
+        </div>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}
       {user ? (
