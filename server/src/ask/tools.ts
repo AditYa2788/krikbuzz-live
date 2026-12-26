@@ -71,7 +71,7 @@ export const TOOLS: Record<string, (context: Context) => ToolResult | null> = {
     if (!name) return null;
     const bat = batters(board).find((b) => b.name === name);
     const bowl = bowlers(board).find((b) => b.name === name);
-    if (!bat && !bowl) return result(`${name} has not batted or bowled yet in this match.`, { player: name, batted: false, bowled: false }, name);
+    if (!bat && !bowl) return result(`${name} has not batted or bowled yet in this match.`, { player: name, status: 'has not batted or bowled yet in this match' }, name);
     const parts = [
       bat && `has ${plural(bat.runs, 'run')} off ${plural(bat.balls, 'ball')}, with ${plural(bat.fours, 'four')} and ${bat.sixes} ${bat.sixes === 1 ? 'six' : 'sixes'} (${bat.out ? 'out' : 'not out'})`,
       bowl && `has bowled ${bowl.overs} overs for ${plural(bowl.runs, 'run')} and ${plural(bowl.wickets, 'wicket')}`,

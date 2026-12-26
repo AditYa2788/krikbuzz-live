@@ -25,6 +25,14 @@ const DAILY_LIMIT: Record<Task, number> = {
   ask: 600, moderation: 400, commentary: 80, 'commentary-lines': 60, summary: 60,
 };
 
+/**
+ * Groq counts the reply length we ALLOW against its 8,000 tokens a minute, not the length we get,
+ * so these are kept tight.
+ */
+const MAX_TOKENS: Record<Task, number> = {
+  ask: 350, moderation: 250, commentary: 80, 'commentary-lines': 800, summary: 500,
+};
+
 const coolingUntil = new Map<string, number>();
 
 async function withinBudget(task: Task): Promise<boolean> {
@@ -36,14 +44,14 @@ async function withinBudget(task: Task): Promise<boolean> {
 
 interface Request { task: Task; system: string; input: unknown; timeoutMs: number }
 
-async function callModel(model: Model, { system, input }: Request, signal: AbortSignal): Promise<Response> {
+async function callModel(model: Model, { task, system, input }: Request, signal: AbortSignal): Promise<Response> {
   const user = JSON.stringify(input);
   if (model.provider === 'groq') {
     return fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST', signal,
       headers: { authorization: `Bearer ${config.GROQ_API_KEY}`, 'content-type': 'application/json' },
       body: JSON.stringify({
-        model: model.name, temperature: 0.4, max_completion_tokens: 1200,
+        model: model.name, temperature: 0.4, max_completion_tokens: MAX_TOKENS[task],
         response_format: { type: 'json_object' },
         ...(model.name.includes('gpt-oss') && { reasoning_effort: 'low' }),
         ...(model.name.startsWith('qwen') && { reasoning_effort: 'none' }),
@@ -57,7 +65,7 @@ async function callModel(model: Model, { system, input }: Request, signal: Abort
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: user }] }],
-      generationConfig: { temperature: 0.4, maxOutputTokens: 1200, responseMimeType: 'application/json' },
+      generationConfig: { temperature: 0.4, maxOutputTokens: MAX_TOKENS[task], responseMimeType: 'application/json' },
     }),
   });
 }
@@ -86,7 +94,8 @@ export async function askLlm(request: Request): Promise<unknown | null> {
         // Out of quota or overloaded: leave this model alone for a while.
         const retryAfter = Number(response.headers.get('retry-after')) || 60;
         coolingUntil.set(model.name, Date.now() + Math.min(retryAfter, 3600) * 1000);
-        console.warn(`llm: ${request.task} ${model.name} HTTP ${response.status}`);
+        const reason = (await response.text()).replace(/\s+/g, ' ').slice(0, 300);
+        console.warn(`llm: ${request.task} ${model.name} HTTP ${response.status} ${reason}`);
         continue;
       }
       return JSON.parse(textOf(model, await response.json()));

@@ -7,6 +7,7 @@ import { findPlayer, TOOLS } from '../src/ask/tools.js';
 import { failsWordList } from '../src/chat/moderation.js';
 import { computeScoreboard } from '../src/matches/scoreboard.js';
 import type { Ball } from '../src/matches/types.js';
+import { isPushEndpoint } from '../src/push/service.js';
 import { redis } from '../src/redis.js';
 import { ball, wicket } from './helpers.js';
 
@@ -94,6 +95,16 @@ describe('reusable commentary lines', () => {
     expect(isReusableLine('{batter} leans into the drive and {bowler} can only watch.')).toBe(true);
     for (const bad of ['Kohli drives it away nicely.', '{batter} hits another boundary!', '{batter} reaches 50 in style!', '{batter} hits it past {fielder}.', 42]) {
       expect(isReusableLine(bad)).toBe(false);
+    }
+  });
+});
+
+describe('push endpoints', () => {
+  it('accepts only real push services', () => {
+    expect(isPushEndpoint('https://fcm.googleapis.com/fcm/send/abc')).toBe(true);
+    expect(isPushEndpoint('https://web.push.apple.com/abc')).toBe(true);
+    for (const bad of ['http://fcm.googleapis.com/x', 'https://169.254.169.254/', 'https://evil.com/fcm.googleapis.com', 'https://evilfcm.googleapis.com.evil.com/', 'nope']) {
+      expect(isPushEndpoint(bad)).toBe(false);
     }
   });
 });

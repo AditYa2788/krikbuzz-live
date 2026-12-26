@@ -9,6 +9,9 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32),
   GROQ_API_KEY: z.string().default(''),
   GEMINI_API_KEY: z.string().default(''),
+  PUBLIC_URL: z.string().default('https://localhost'),
+  VAPID_PUBLIC_KEY: z.string().default(''),
+  VAPID_PRIVATE_KEY: z.string().default(''),
 });
 
 export const config = schema.parse(process.env);

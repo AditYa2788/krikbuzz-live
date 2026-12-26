@@ -37,7 +37,7 @@ export const fillLine = (line: string, ball: Ball) =>
   line.replaceAll('{batter}', ball.dismissed ?? ball.batter).replaceAll('{bowler}', ball.bowler);
 
 // A reusable line knows only the kind of ball, so it must not claim anything about the match so far.
-const UNKNOWABLE = /\d|\b(first|second|third|again|another|fifty|half-century|century|hundred|hat-trick|record|milestone|consecutive|back-to-back|captain|debut|over)\b/i;
+const UNKNOWABLE = /\d|\b(first|second|third|again|another|fifty|half-century|century|hundred|hat-trick|record|milestone|consecutive|back-to-back|captain|debut|over|start|opening|opener|spell|early|finally)\b/i;
 
 export function isReusableLine(line: unknown): line is string {
   if (typeof line !== 'string' || line.split(/\s+/).length > MAX_WORDS || line.length < 10) return false;
@@ -60,7 +60,7 @@ export class Commentator {
   async load(): Promise<void> {
     const { rows } = await pool.query<{ situation: string; text: string }>('SELECT situation, text FROM commentary_lines');
     this.lines.clear();
-    for (const { situation, text } of rows) this.linesFor(situation).push(text);
+    for (const { situation, text } of rows) if (isReusableLine(text)) this.linesFor(situation).push(text);
   }
 
   private linesFor(situation: string): string[] {

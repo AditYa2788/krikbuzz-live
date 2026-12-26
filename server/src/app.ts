@@ -7,6 +7,7 @@ import { chatRoutes } from './chat/routes.js';
 import { errorHandler, HttpError } from './http/errors.js';
 import { matchRoutes } from './matches/routes.js';
 import { predictionRoutes } from './predictions/routes.js';
+import { pushRoutes } from './push/routes.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -22,6 +23,7 @@ export function createApp(): express.Express {
   });
 
   app.use('/api/auth', authRoutes);
+  app.use('/api/push', pushRoutes);
   app.use('/api/matches', matchRoutes, predictionRoutes, chatRoutes, askRoutes);
 
   app.use('/api', () => {

@@ -6,10 +6,11 @@ import type { Ball } from '../matches/types.js';
 import { broadcastLeaderboard } from '../predictions/routes.js';
 import { nextOpenOver } from '../predictions/rules.js';
 import { scoreOver, type OverResult } from '../predictions/service.js';
+import { notifyWicket } from '../push/service.js';
 import { publishEvent } from '../realtime/events.js';
 import { redis } from '../redis.js';
 import type { Command } from './commands.js';
-import { applyBall, drawBall, startMatch, type MatchState } from './engine.js';
+import { applyBall, battingTeam, drawBall, startMatch, type MatchState } from './engine.js';
 import { fixtureFor } from './fixtures.js';
 
 const DEFAULT_INTERVAL_MS = 2500;
@@ -97,6 +98,7 @@ export class Simulator {
 
     // No await: the AI may take seconds, and the next ball must not wait for it.
     this.commentator.commentOn(ball).catch((err) => console.error('commentary:', err));
+    if (ball.wicket) notifyWicket(ball, battingTeam(ball.cycle, ball.innings).name).catch((err) => console.error('push:', err));
     if (inningsDone) this.summarise(ball.innings).catch((err) => console.error('summary:', err));
     return ball;
   }

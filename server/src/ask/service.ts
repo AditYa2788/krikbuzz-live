@@ -54,7 +54,7 @@ async function choosePlan(question: string, cycle: number): Promise<Plan> {
   const key = `ask-plan:${cycle}:${question.toLowerCase().replace(/\s+/g, ' ')}`;
   const cached = await redis.get(key);
   if (cached) return JSON.parse(cached) as Plan;
-  const reply = await askLlm({ task: 'ask', system: PLAN_PROMPT, input: { question, players: playersOf(cycle) }, timeoutMs: 6000 });
+  const reply = await askLlm({ task: 'ask', system: PLAN_PROMPT, input: { question, players: playersOf(cycle) }, timeoutMs: 4000 });
   const plan = readPlan(reply);
   if (!plan) return planByKeywords(question, cycle);
   await redis.set(key, JSON.stringify(plan), 'EX', 3600);
@@ -70,7 +70,7 @@ export async function answerQuestion(match: Match, question: string): Promise<An
   const found = tool({ board: computeScoreboard(match.cycle, balls), balls, plan });
   if (!found) return { answer: REFUSAL, tool: plan.tool, source: 'template' };
 
-  const reply = (await askLlm({ task: 'ask', system: ANSWER_PROMPT, input: { question, facts: found.facts }, timeoutMs: 6000 })) as { answer?: unknown } | null;
+  const reply = (await askLlm({ task: 'ask', system: ANSWER_PROMPT, input: { question, facts: found.facts }, timeoutMs: 3000 })) as { answer?: unknown } | null;
   const text = reply?.answer;
   // The last gate: a wording with any number or player we did not supply is thrown away.
   if (typeof text === 'string' && text.length <= 400 && isGrounded(text, found.facts, playersOf(match.cycle), found.mustMention)) {
