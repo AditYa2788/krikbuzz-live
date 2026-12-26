@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Deploys the latest pushed commit: pull, rebuild, then check the live link.
 set -euo pipefail
-HOST="${DEPLOY_HOST:-azureuser@172.128.40.5}"
-KEY="${DEPLOY_KEY:-$HOME/.ssh/krikbuzz_azure}"
-SITE="${SITE_ADDRESS:-krikbuzz.indiasouthcentral.cloudapp.azure.com}"
+# Settings come from the environment or from .env.deploy, which is never committed:
+#   DEPLOY_HOST=user@server  DEPLOY_KEY=path/to/ssh/key  SITE_ADDRESS=example.com
+settings="$(dirname "$0")/../.env.deploy"
+[ -f "$settings" ] && . "$settings"
+HOST="${DEPLOY_HOST:?set DEPLOY_HOST}"
+KEY="${DEPLOY_KEY:?set DEPLOY_KEY}"
+SITE="${SITE_ADDRESS:?set SITE_ADDRESS}"
 
 ssh -i "$KEY" -o ConnectTimeout=15 "$HOST" "SITE_ADDRESS=$SITE bash -s" <<'REMOTE'
 set -euo pipefail

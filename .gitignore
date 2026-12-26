@@ -4,7 +4,7 @@
 !.env.example
 *.pem
 
-# Local Claude Code settings and hooks
+# Local tool settings
 .claude/
 
 # Dependencies and build output

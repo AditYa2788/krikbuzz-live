@@ -102,6 +102,9 @@ A run passes only if every delivery takes under 1 second. The test also reconnec
 
 ## AI usage log
 
-- **My part:** the idea and direction, the project brief with its scope and priorities, the choice of hosting, the accounts and keys, and the final decisions.
-- **With AI assistance:** Claude Code (Anthropic) was used for implementation, debugging, tests, documentation and deployment.
+- **My part:**
+  - **Planning:** the idea, the project brief with its scope and priorities, and the final decisions.
+  - **Deployment:** chose the hosting, set up the cloud accounts and keys, and decided to move the site to Azure.
+  - **Debugging and product feedback:** tested the live site on my own computer, found problems with voice Ask and wicket alerts, and asked for words to appear live while speaking.
+- **With AI assistance:** Claude Code (Anthropic) was used for implementation, tests, documentation, and help with debugging and deployment.
 - **In the product:** Groq (`gpt-oss-120b`, `gpt-oss-20b`, `gpt-oss-safeguard-20b`, `qwen3.8-27b`) and Google Gemini (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`), on free tiers, for commentary, Ask, moderation and summaries. Groq's `whisper-large-v3-turbo` and `whisper-large-v3` turn voice questions into text.
