@@ -92,9 +92,9 @@ describe('Ask tools', () => {
 
 describe('reusable commentary lines', () => {
   it('keeps safe lines and drops lines that claim things we cannot know', () => {
-    expect(isReusableLine('{batter} leans into the drive and {bowler} can only watch.')).toBe(true);
-    for (const bad of ['Kohli drives it away nicely.', '{batter} hits another boundary!', '{batter} reaches 50 in style!', '{batter} hits it past {fielder}.', 42]) {
-      expect(isReusableLine(bad)).toBe(false);
+    expect(isReusableLine('{batter} drives {bowler} to the fence for four.', 'four')).toBe(true);
+    for (const bad of ['Kohli drives it for four.', '{batter} hits another boundary!', '{batter} reaches 50 in style!', '{batter} hits it past {fielder} for four.', 'The {batter} hits a four.', '{batter} watches it closely.', 42]) {
+      expect(isReusableLine(bad, 'four')).toBe(false);
     }
   });
 });

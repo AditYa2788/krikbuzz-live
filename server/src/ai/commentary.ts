@@ -39,9 +39,28 @@ export const fillLine = (line: string, ball: Ball) =>
 // A reusable line knows only the kind of ball, so it must not claim anything about the match so far.
 const UNKNOWABLE = /\d|\b(first|second|third|again|another|fifty|half-century|century|hundred|hat-trick|record|milestone|consecutive|back-to-back|captain|debut|over|start|opening|opener|spell|early|finally)\b/i;
 
-export function isReusableLine(line: unknown): line is string {
+// A line must say what happened, otherwise a four can read like a dot ball.
+const MUST_SAY: Record<string, RegExp> = {
+  dot: /dot|no run|defen[cs]e|defend|block|leave|leaves|miss|beat|cannot|can't|nothing|tight/i,
+  one: /single|one\b/i,
+  two: /\btwo\b|couple|brace|pair/i,
+  three: /three/i,
+  four: /four|boundary|rope|fence/i,
+  six: /six|maximum|crowd|stands/i,
+  wide: /wide/i,
+  'no-ball': /no-ball|no ball|overstep/i,
+  bye: /bye/i,
+  'leg-bye': /leg-bye|leg bye|pad/i,
+  bowled: /bowled|stumps?|timber|castled|bails/i,
+  caught: /caught|catch|taken|held/i,
+  lbw: /lbw|leg before|trapped|plumb/i,
+  'run out': /run out|direct hit|short of/i,
+};
+
+export function isReusableLine(line: unknown, situation: string): line is string {
   if (typeof line !== 'string' || line.split(/\s+/).length > MAX_WORDS || line.length < 10) return false;
   const placeholders = line.match(/\{[^}]*\}/g) ?? [];
+  if (!MUST_SAY[situation]?.test(line) || /\b(the|a|an) \{/i.test(line)) return false;
   return placeholders.length > 0 && placeholders.every((p) => p === '{batter}' || p === '{bowler}') && !UNKNOWABLE.test(line);
 }
 
@@ -50,6 +69,7 @@ Use only facts in the JSON. Do not add statistics, milestones, field positions a
 
 const LINES_PROMPT = `You write reusable cricket commentary. You get a situation, meaning what happened on one ball. Reply with JSON {"lines": ["...", ...]} holding 12 different lively lines of at most 16 words.
 Write {batter} and {bowler} (exactly like that) in place of player names, and use at least one of them in every line. For a wicket, {batter} is the player who is out.
+Every line must name what happened, for example "four" or "caught". Never put "the" before a placeholder.
 You know nothing else about the match: no digits, no scores, no milestones, no "again", "another", "first" or "second".`;
 
 export class Commentator {
@@ -60,7 +80,7 @@ export class Commentator {
   async load(): Promise<void> {
     const { rows } = await pool.query<{ situation: string; text: string }>('SELECT situation, text FROM commentary_lines');
     this.lines.clear();
-    for (const { situation, text } of rows) if (isReusableLine(text)) this.linesFor(situation).push(text);
+    for (const { situation, text } of rows) if (isReusableLine(text, situation)) this.linesFor(situation).push(text);
   }
 
   private linesFor(situation: string): string[] {
@@ -115,7 +135,7 @@ export class Commentator {
     this.writing = true;
     try {
       const reply = (await askLlm({ task: 'commentary-lines', system: LINES_PROMPT, input: { situation }, timeoutMs: 20_000 })) as { lines?: unknown } | null;
-      const lines = Array.isArray(reply?.lines) ? reply.lines.filter(isReusableLine) : [];
+      const lines = Array.isArray(reply?.lines) ? reply.lines.filter((line): line is string => isReusableLine(line, situation)) : [];
       for (const line of lines) {
         if (have.includes(line)) continue;
         await pool.query('INSERT INTO commentary_lines (situation, text) VALUES ($1, $2) ON CONFLICT DO NOTHING', [situation, line]);
