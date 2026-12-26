@@ -1,13 +1,22 @@
-# Status (newest first)
+WAITING_FOR_ADITYA
 
-> **Needed from Aditya (free, not blocking the build):** open an "Account and billing" case in the AWS Support console asking AWS to verify the account for CloudFront. Without it, viewers on a poor route from India to Sydney can see balls arrive later than 1 second. Backup plan: Azure for Students, with a server in India.
+**Question:** have you opened the free AWS Support case ("Account and billing") asking AWS to verify the account for CloudFront? If AWS has not replied by the morning of 27 December, can you sign up for Azure for Students and run `az login`, so the server can move to India?
+
+# Status (newest first)
 
 **Live URL:** https://16-178-63-211.sslip.io
 
-## 26 Dec 2026, evening
+## 26 Dec 2026, night: built and live
 
-- Live: health check, signup/login/roles (M1), simulator and scoreboard (M2), WebSocket fan-out and replay across `api1` and `api2` (M3, G1).
-- Being deployed: predictions and leaderboard (M4).
-- Next: chat (M5), commentary and Ask (M6), web app (M7).
-- 50-client test, run on the server through the public link: **PASS**, p50 5 ms, max 35 ms, 800 deliveries, replay correct.
-- 50-client test, run from Aditya's PC: **FAIL**, p95 about 3.0 s, 47 of 50 clients got every ball in time to be counted. TCP connections from that PC to Mumbai were clean, but those to Singapore and Sydney often stalled for a second or more.
+- **Live:** M1 to M7, G1, G2, offline scorecard, voice Ask, wicket notifications.
+- **Tests:** 40 unit tests and 17 contract tests pass, the contract tests on the live link too. CI is green.
+- **50 clients, measured on the server through the public link:** pass, slowest delivery 23 ms (59 ms just after a reboot).
+
+**Open:**
+1. **Delivery from India can take more than 1 second.** Every 50-client run from Aditya's PC failed the limit because of packet loss on the way to Sydney. Fix: CloudFront or a server in India.
+2. **Wicket notifications in Chrome:** sign-up works, but no notification arrived in an automated Chrome window within 60 s. Edge received one in 4.5 s. Needs a check in a normal Chrome.
+3. **Voice Ask:** tested with simulated speech only. Needs a check with a real microphone.
+
+**Good to know:**
+- SSH and `scripts/deploy.sh` work only from the IP address Aditya had on 26 December. If it changes, update the port 22 rule in the AWS security group `krikbuzz`.
+- Estimated AWS cost until 31 January: $25 to $30, paid from the credits.

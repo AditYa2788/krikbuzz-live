@@ -95,9 +95,12 @@ Other message types are `hello`, `score`, `commentary`, `chat`, `prediction_resu
 | Measured from | Result | Median | 95% within | Slowest | Clients with every ball |
 |---|---|---|---|---|---|
 | The server, through the public link | Pass | 6 ms | 14 ms | 23 ms | 50 of 50 |
-| A home connection in India | Fail | 403 ms | 3,017 ms | 23,433 ms | 47 of 50 |
+| A home connection in India, first run | Fail | 403 ms | 3,017 ms | 23,433 ms | 47 of 50 |
+| The same connection, later | Fail | 113 ms | 925 ms | 2,126 ms | 49 of 50 |
 
-The app itself is fast. The second row shows the network between that connection and the server in Sydney, where many packets were lost. AWS allows this account to use only the Sydney region, and CloudFront is waiting for AWS to verify the account. See [ARCHITECTURE.md](ARCHITECTURE.md#trade-offs).
+A run passes only if every delivery takes under 1 second. A client that is missing a ball here received it too late to be counted, or not before the test ended.
+
+The app itself is fast. The other rows show the network between that connection and the server in Sydney, where many packets were lost. AWS allows this account to use only the Sydney region, and CloudFront is waiting for AWS to verify the account. See [ARCHITECTURE.md](ARCHITECTURE.md#trade-offs).
 
 ## AI usage log
 

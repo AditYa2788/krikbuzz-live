@@ -1,6 +1,8 @@
 # Build log (newest first)
 
 ## 26 Dec 2026
+- **Tried TCP settings for lossy routes, and removed them.** Steady retries and no slow start after a pause gave no improvement from the Indian test connection (slowest delivery 2.1 s before, 3.4 to 4.7 s after). A closer server or a CDN is the real fix.
+- **Reboot test:** the site answered again 27 seconds after a server reboot, with no manual step.
 - **Outage of about 5 minutes, fixed.** `web-push` 4 has no default export, but its type definitions say it does, so the type check and unit tests passed and the servers crashed at startup. The deploy script now loads the new build before it replaces the live one.
 - **Deploys restart one service at a time.** Earlier deploys stopped the balls for about 13 seconds. The first deploy done this way left no gap over 3 seconds.
 - **AI commentary lines must name what happened.** Some early lines did not fit the ball, so lines without a matching word are ignored.
