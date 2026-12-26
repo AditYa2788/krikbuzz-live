@@ -37,7 +37,7 @@ export function battingTeam(cycle: number, innings: number): Team {
 export const bowlingTeam = (cycle: number, innings: number): Team => battingTeam(cycle, innings === 1 ? 2 : 1);
 
 /** Five bowlers in turn: a new one every over, and exactly four overs each. */
-function bowlerFor(state: MatchState): string {
+export function bowlerFor(state: MatchState): string {
   const bowlers = bowlingTeam(state.cycle, state.innings).players.slice(-5);
   return bowlers[Math.floor(state.legalBalls / 6) % bowlers.length]!;
 }

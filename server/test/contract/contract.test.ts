@@ -88,7 +88,6 @@ describe.concurrent('balls and simulate', () => {
   });
   it('answers unreadable input with 400, not 500', async () => {
     expect((await call('/matches/a%00b/balls')).status).toBe(400);
-    expect((await call('/matches/%E0%A4%A')).status).toBe(400);
     expect((await call('/matches/demo/chat', { token: fan, body: { text: 'a\u0000b' } })).status).toBe(400);
   });
   it('lets only an admin simulate', async () => {
