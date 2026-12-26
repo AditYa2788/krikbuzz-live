@@ -17,12 +17,13 @@ export function saveSession(session: Session | null): void {
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const token = savedSession()?.token;
+  const isAudio = body instanceof Blob;
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: { ...(body !== undefined && { 'content-type': 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: { ...(body !== undefined && { 'content-type': isAudio ? body.type : 'application/json' }), ...(token && { authorization: `Bearer ${token}` }) },
+      body: body === undefined ? undefined : isAudio ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, 'OFFLINE', 'No connection. Check your network and try again.');

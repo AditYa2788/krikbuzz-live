@@ -1,9 +1,9 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, errorText, MATCH } from '../api';
+import { canRecord, microphones, record, SilentMicError, type Recording } from '../voice';
 import { ErrorNote, field, plainButton, primaryButton } from './ui';
 
 const EXAMPLES = ['Who is the top scorer?', 'What is the run rate?', 'What happened in the last over?', 'How many sixes so far?'];
-const Recognition = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 
 function speak(text: string): void {
   if (!('speechSynthesis' in window)) return;
@@ -13,13 +13,25 @@ function speak(text: string): void {
   speechSynthesis.speak(words);
 }
 
+function micErrorText(err: unknown): string {
+  const name = err instanceof DOMException ? err.name : '';
+  if (name === 'NotAllowedError') return 'The microphone is blocked. Click the icon next to the site address, allow the microphone, and try again.';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'No microphone was found. Connect one, or type your question.';
+  if (name === 'NotReadableError') return 'Another app is using the microphone. Close it and try again.';
+  return errorText(err);
+}
+
 export function Ask() {
   const [question, setQuestion] = useState('');
   const [history, setHistory] = useState<{ question: string; answer: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
-  const recognition = useRef<any>(null);
+  const [level, setLevel] = useState(0);
+  const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
+  const [mic, setMic] = useState('');
+  const recording = useRef<Recording | null>(null);
+  useEffect(() => () => recording.current?.stop(), []);
 
   const ask = async (text: string, aloud = false) => {
     if (!text.trim()) return;
@@ -32,17 +44,22 @@ export function Ask() {
     } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
   };
 
-  const listen = () => {
-    if (listening) return recognition.current?.stop();
-    if (!Recognition) return setError('This browser cannot listen to speech. Try Chrome, or type your question.');
-    const session = new Recognition();
-    recognition.current = session;
-    session.lang = 'en-IN';
-    session.onresult = (event: any) => { const text = event.results[0][0].transcript; setQuestion(text); void ask(text, true); };
-    session.onerror = (event: any) => setError(event.error === 'not-allowed' ? 'Allow the microphone to ask by voice.' : 'I could not hear that. Please try again.');
-    session.onend = () => setListening(false);
+  const listen = async () => {
+    if (listening) return recording.current?.stop();
+    if (!canRecord) return setError('This browser cannot record sound. Please type your question.');
     setError(null); setListening(true);
-    session.start();
+    try {
+      recording.current = await record(mic, setLevel);
+      const audio = await recording.current.done;
+      setListening(false); setBusy(true);
+      const { question: heard } = await api<{ question: string }>(`${MATCH}/ask/voice`, audio);
+      if (!heard) throw new Error('I could not hear a question. Please try again.');
+      setQuestion(heard);
+      await ask(heard, true);
+    } catch (err) {
+      if (err instanceof SilentMicError) setMics(await microphones());
+      setError(micErrorText(err));
+    } finally { setListening(false); setBusy(false); setLevel(0); }
   };
 
   return (
@@ -54,7 +71,21 @@ export function Ask() {
         <button className={`${primaryButton} flex-1`} disabled={busy || !question.trim()}>{busy ? 'Checking the scorebook' : 'Ask'}</button>
         <button type="button" className={plainButton} aria-pressed={listening} disabled={busy} onClick={listen}>{listening ? 'Listening, tap to stop' : 'Ask by voice'}</button>
       </form>
+      {listening && (
+        <div className="space-y-1" role="status">
+          <p className="text-sm">Listening. Ask your question, then pause.</p>
+          <div aria-hidden="true" className="h-2 overflow-hidden rounded bg-line"><div className="h-full bg-pitch" style={{ width: `${Math.min(100, level * 700)}%` }} /></div>
+        </div>
+      )}
       {error && <ErrorNote>{error}</ErrorNote>}
+      {mics.length > 1 && (
+        <label className="block text-sm">Microphone
+          <select className={`${field} mt-1 w-full`} value={mic} onChange={(e) => setMic(e.target.value)}>
+            <option value="">Browser default</option>
+            {mics.map((device) => <option key={device.deviceId} value={device.deviceId}>{device.label}</option>)}
+          </select>
+        </label>
+      )}
       <div className="flex flex-wrap gap-2">{EXAMPLES.map((text) => <button key={text} disabled={busy} className="min-h-10 rounded border border-line bg-paper px-3 text-sm hover:border-pitch disabled:opacity-50" onClick={() => ask(text)}>{text}</button>)}</div>
       <ol aria-live="polite" className="space-y-3">{history.map((item, i) => (
         <li key={history.length - i} className="rounded border border-line bg-paper p-3"><p className="text-sm text-soft">{item.question}</p><p className="mt-1 font-semibold">{item.answer}</p></li>

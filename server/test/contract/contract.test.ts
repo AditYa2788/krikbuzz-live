@@ -180,6 +180,9 @@ describe.concurrent('chat', () => {
 });
 
 describe.concurrent('ask', () => {
+  it('refuses a voice question without audio', async () => {
+    expect((await call('/matches/demo/ask/voice', { body: {} })).status).toBe(400);
+  });
   const ask = async (question: string) => (await call('/matches/demo/ask', { body: { question } })).body.answer as string;
   it('names the real top scorer', async () => {
     const answer = await ask('Who is the top scorer?');

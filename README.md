@@ -26,7 +26,7 @@ These accounts are for the demo only. You can watch without logging in. Predicti
 | G2 Innings summary | ✅ | A summary and 3 highlights when an innings ends |
 | Bonus: offline scorecard (PWA) | ✅ | Opens without a network and shows the last saved scorecard |
 | Bonus: wicket notifications | ⚠️ | Received in Edge. In automated Chrome, sign-up worked but no notification arrived within 60 s |
-| Bonus: voice Ask | ⚠️ | Tested with simulated speech, not yet with a real microphone. Needs a browser with speech recognition, such as Chrome |
+| Bonus: voice Ask | ⚠️ | Records a short question, turns it into text with Groq Whisper, and reads the answer aloud. Recordings are not stored. Tested with recorded speech, not yet with a real microphone |
 
 **How commentary uses AI.** The match bowls about 34,000 balls a day, and the free AI quota is far smaller. So the AI writes reusable lines for each kind of ball ("caught", "four"), and the server fills in the players. While someone is watching, wickets and sixes also get a line written for that exact ball, up to a daily limit. If no AI line is available, a built-in template is used.
 
@@ -66,6 +66,7 @@ Errors look like `{ "error": "CODE", "message": "..." }`. Send the token as `Aut
 | `GET /api/matches/:id/leaderboard` | `{ leaderboard: [{ rank, userId, name, points }] }` |
 | `POST /api/matches/:id/chat` `{text}` | 201. 422 `MESSAGE_BLOCKED`. 429 with `Retry-After` |
 | `POST /api/matches/:id/ask` `{question}` | `{ answer, tool, source }` |
+| `POST /api/matches/:id/ask/voice` (audio, up to 1 MB) | `{ question }`: the speech as text, ready for `/ask` |
 | `POST /api/matches/:id/simulate` `{action}` | Admin only. 401 without a token, 403 for a fan |
 
 - **Paging:** `/balls` returns at most 5,000 balls. If `hasMore` is true, call again with the last `seq`.
@@ -89,7 +90,7 @@ Other message types are `hello`, `score`, `commentary`, `chat`, `prediction_resu
 ## Test results
 
 - **Unit tests:** 41, covering the scoreboard, 200 full simulated matches, the replay race, prediction rules, AI guardrails and moderation.
-- **Contract tests:** 17, run against the live link and, in CI, against a fresh copy of the whole stack.
+- **Contract tests:** 18, run against the live link and, in CI, against a fresh copy of the whole stack.
 - **50-client test** (`loadtest/ws50.ts`, 27 December 2026), run for a minute each time from a home connection in India against the live link:
 
 | Run | Result | Median | 95% within | Slowest | Clients with every ball |
@@ -105,4 +106,4 @@ The site first ran in Sydney, where the same test from the same connection faile
 
 - **My part:** the idea and direction, the project brief with its scope and priorities, the choice of hosting, the accounts and keys, and the final decisions.
 - **With AI assistance:** Claude Code (Anthropic) was used for implementation, debugging, tests, documentation and deployment.
-- **In the product:** Groq (`gpt-oss-120b`, `gpt-oss-20b`, `gpt-oss-safeguard-20b`, `qwen3.8-27b`) and Google Gemini (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`), on free tiers, for commentary, Ask, moderation and summaries.
+- **In the product:** Groq (`gpt-oss-120b`, `gpt-oss-20b`, `gpt-oss-safeguard-20b`, `qwen3.8-27b`) and Google Gemini (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`), on free tiers, for commentary, Ask, moderation and summaries. Groq's `whisper-large-v3-turbo` and `whisper-large-v3` turn voice questions into text.

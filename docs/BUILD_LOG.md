@@ -1,6 +1,8 @@
 # Build log (newest first)
 
 ## 27 Dec 2026
+- **Voice Ask records a clip and uses Groq Whisper, not the browser's speech recognition.** The browser feature failed with a real microphone and gave no useful reason. Recording works in more browsers, shows the sound level, and can tell when the microphone is silent. Trade-off: 100 free requests a day on each of two models.
+- **Turning on wicket alerts shows a test notification.** On Aditya's PC, Windows was hiding all notifications, and nothing in the app showed it.
 - **Fixed: "What happened in the last over?" was refused.** The AI sometimes picked the numbered-over tool without a number. That now means the last over.
 - **Fixed: commentary said the bowler took the catch.** The data has no fielder, so lines that name a catcher are now rejected.
 - **Moved from AWS Sydney to Azure Hyderabad.** From the same home connection in India, connecting takes 43 ms instead of 210 ms, and the 50-client test now passes (slowest delivery 259 ms and 196 ms in two runs). Azure for Students allows only five regions, and Hyderabad is the one in India. It is paid from student credit with the spending limit on.
