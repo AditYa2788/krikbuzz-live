@@ -1,6 +1,10 @@
 # Build log (newest first)
 
 ## 26 Dec 2026
+- **Outage of about 5 minutes, fixed.** `web-push` 4 has no default export, but its type definitions say it does, so the type check and unit tests passed and the servers crashed at startup. The deploy script now loads the new build before it replaces the live one.
+- **Deploys restart one service at a time.** Earlier deploys stopped the balls for about 13 seconds. The first deploy done this way left no gap over 3 seconds.
+- **AI commentary lines must name what happened.** Some early lines did not fit the ball, so lines without a matching word are ignored.
+- **Innings summaries are always written by the AI,** not only while someone is watching, because the next visitor sees them.
 - **Latency from India depends on the network route.** The app delivers in at most 35 ms measured on the server, but packets between one Indian home connection and Sydney were often lost (the server re-sent about 17% of TCP segments). Best fix: CloudFront, once AWS verifies the account.
 - **No break between matches.** A 15-second pause would break the "a ball at least every 3 seconds" rule, so the next match starts with the next ball.
 - **An admin pause ends by itself after 60 seconds,** so the demo cannot be left stopped.

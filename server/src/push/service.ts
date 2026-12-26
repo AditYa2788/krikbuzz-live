@@ -35,7 +35,7 @@ export async function notifyWicket(ball: Ball, battingTeam: string): Promise<voi
   const { runs, wickets, overs } = ball.scoreAfter;
   const payload = JSON.stringify({
     title: `WICKET! ${ball.dismissed}`,
-    body: `${ball.wicketKind}, bowling: ${ball.bowler}. ${battingTeam} ${runs}/${wickets} (${overs} ov)`,
+    body: `Out ${ball.wicketKind}. Bowler: ${ball.bowler}. ${battingTeam} ${runs}/${wickets} (${overs} ov)`,
   });
   await Promise.all(rows.map(async (subscription) => {
     try {
