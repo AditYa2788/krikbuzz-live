@@ -13,6 +13,8 @@ function speak(text: string): void {
   speechSynthesis.speak(words);
 }
 
+class UnclearSpeechError extends Error {}
+
 function micErrorText(err: unknown): string {
   const name = err instanceof DOMException ? err.name : '';
   if (name === 'NotAllowedError') return 'The microphone is blocked. Click the icon next to the site address, allow the microphone, and try again.';
@@ -53,11 +55,11 @@ export function Ask() {
       const audio = await recording.current.done;
       setListening(false); setBusy(true);
       const { question: heard } = await api<{ question: string }>(`${MATCH}/ask/voice`, audio);
-      if (!heard) throw new Error('I could not hear a question. Please try again.');
+      if (!heard) throw new UnclearSpeechError('I could not make out a question. Speak a little closer to the microphone, choose another one below, or type your question.');
       setQuestion(heard);
       await ask(heard, true);
     } catch (err) {
-      if (err instanceof SilentMicError) setMics(await microphones());
+      if (err instanceof SilentMicError || err instanceof UnclearSpeechError) setMics(await microphones());
       setError(micErrorText(err));
     } finally { setListening(false); setBusy(false); setLevel(0); }
   };

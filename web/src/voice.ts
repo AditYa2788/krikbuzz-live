@@ -1,4 +1,6 @@
-const MAX_MS = 8000;
+const MAX_MS = 10_000;
+const CHECK_MS = 60;
+const MIN_SPEECH_MS = 300; // A mouse click or a knock is shorter than this, so it does not count as speech.
 const PAUSE_MS = 1300;   // This much quiet after speech means the question is finished.
 const SPEAKING = 0.015;  // Loudness, from 0 to 1.
 const SILENT = 0.004;    // Below this for the whole recording, the microphone is off or not the one in use.
@@ -29,17 +31,20 @@ export async function record(deviceId: string, onLevel: (level: number) => void)
   const stop = () => { if (recorder.state !== 'inactive') recorder.stop(); };
 
   const startedAt = Date.now();
-  let lastSpeech = 0;
+  let lastLoud = 0;
+  let loudMs = 0;
   let loudest = 0;
   const timer = setInterval(() => {
     analyser.getFloatTimeDomainData(samples);
     const level = Math.sqrt(samples.reduce((sum, s) => sum + s * s, 0) / samples.length);
     loudest = Math.max(loudest, level);
-    if (level > SPEAKING) lastSpeech = Date.now();
+    if (level > SPEAKING) { lastLoud = Date.now(); loudMs += CHECK_MS; }
     onLevel(level);
-    const finished = lastSpeech > 0 && Date.now() - lastSpeech > PAUSE_MS;
-    if (finished || Date.now() - startedAt > MAX_MS) stop();
-  }, 60);
+    const paused = Date.now() - lastLoud > PAUSE_MS;
+    const spoke = loudMs >= MIN_SPEECH_MS;
+    if (paused && !spoke) loudMs = 0; // Only a short noise so far. Keep waiting for the question.
+    if ((paused && spoke) || Date.now() - startedAt > MAX_MS) stop();
+  }, CHECK_MS);
 
   const done = new Promise<Blob>((resolve, reject) => {
     recorder.onstop = () => {

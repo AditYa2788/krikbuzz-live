@@ -89,7 +89,7 @@ Other message types are `hello`, `score`, `commentary`, `chat`, `prediction_resu
 
 ## Test results
 
-- **Unit tests:** 41, covering the scoreboard, 200 full simulated matches, the replay race, prediction rules, AI guardrails and moderation.
+- **Unit tests:** 42, covering the scoreboard, 200 full simulated matches, the replay race, prediction rules, AI guardrails and moderation.
 - **Contract tests:** 18, run against the live link and, in CI, against a fresh copy of the whole stack.
 - **50-client test** (`loadtest/ws50.ts`, 27 December 2026), run for a minute each time from a home connection in India against the live link:
 

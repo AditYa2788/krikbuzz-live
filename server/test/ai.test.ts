@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from 'vitest';
+import { clearText } from '../src/ai/speech.js';
 import { isReusableLine } from '../src/ai/commentary.js';
 import { isGrounded, numbersIn } from '../src/ai/grounding.js';
 import { inningsFacts } from '../src/ai/summary.js';
@@ -102,6 +103,14 @@ describe('reusable commentary lines', () => {
     for (const bad of ['Kohli drives it for four.', '{batter} hits another boundary!', '{batter} reaches 50 in style!', '{batter} hits it past {fielder} for four.', 'The {batter} hits a four.', '{batter} watches it closely.', 42]) {
       expect(isReusableLine(bad, 'four')).toBe(false);
     }
+  });
+});
+
+describe('voice questions', () => {
+  it('drops recordings without clear speech', () => {
+    expect(clearText({ text: ' Who is the top scorer?', segments: [{ avg_logprob: -0.3 }] })).toBe('Who is the top scorer?');
+    expect(clearText({ text: ' .', segments: [{ avg_logprob: -0.6 }] })).toBe('');
+    expect(clearText({ text: ' Thank you.', segments: [{ avg_logprob: -0.9 }] })).toBe('');
   });
 });
 
