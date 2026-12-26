@@ -54,6 +54,8 @@ The danger: a ball bowled between "read the missed balls" and "start listening" 
 
 Every client has a `lastSeq`, and nothing at or below it is sent again. Redis pub/sub forgets messages when a connection drops, so the hub also watches for a jump in `seq` and fills the hole from Postgres.
 
+**`since=0`** means a fan who has seen nothing. The match never ends, so its history grows by about 34,000 balls a day, and sending all of it would keep that fan behind the live ball. They get the latest 500 balls instead. Any other `since` gets every ball after it.
+
 ## Predictions
 
 - **Locking:** saving a prediction takes a shared lock on the match row, then checks that no ball of that over exists. Storing a ball takes an exclusive lock on the same row. So a prediction is either saved before the over's first ball, or it sees that ball and is refused with 409.
@@ -92,7 +94,7 @@ If the AI is down, keyword matching picks the tool, so common questions still wo
 
 ## What breaks first at 100,000 fans
 
-These are estimates. We measured 50 clients from a home connection in India, where the slowest delivery took 259 ms.
+These are estimates. We measured 50 clients from a home connection in India (slowest delivery 259 ms) and 500 clients from the server itself through the public link (slowest delivery 135 ms).
 
 1. **Sending.** One ball to 100,000 fans every 2.5 s is 40,000 sends a second, before scores and chat. Two Node processes on a small machine cannot do that, and memory for that many sockets runs out too. *Already done:* each message is turned into text once and shared, and slow clients are dropped. *Next:* many WebSocket servers behind a load balancer, with roughly 5,000 to 10,000 fans each.
 2. **Everyone reconnecting at once.** After a network failure, 100,000 replays would hit Postgres. *Already done:* random, growing reconnect delays. *Next:* keep the last few hundred balls in memory on each server, which covers nearly every replay.
