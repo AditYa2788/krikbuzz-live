@@ -1,5 +1,10 @@
 # Build log (newest first)
 
+## 27 Dec 2026
+- **Moved from AWS Sydney to Azure Hyderabad.** From the same home connection in India, connecting takes 43 ms instead of 210 ms, and the 50-client test now passes (slowest delivery 259 ms and 196 ms in two runs). Azure for Students allows only five regions, and Hyderabad is the one in India. It is paid from student credit with the spending limit on.
+- **The address is Azure's own DNS name,** so the live link no longer depends on sslip.io.
+- **Reboot test on the new server:** the site answered again after 31 seconds, with no manual step.
+
 ## 26 Dec 2026
 - **Tried TCP settings for lossy routes, and removed them.** Steady retries and no slow start after a pause gave no improvement from the Indian test connection (slowest delivery 2.1 s before, 3.4 to 4.7 s after). A closer server or a CDN is the real fix.
 - **Reboot test:** the site answered again 27 seconds after a server reboot, with no manual step.

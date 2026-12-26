@@ -13,7 +13,7 @@ flowchart LR
   Sim -. wickets .-> Push[Browser push services]
 ```
 
-Everything runs with Docker Compose on one AWS `t3.small` in Sydney. Caddy serves the web app, handles HTTPS, and shares requests between two copies of the API.
+Everything runs with Docker Compose on one Azure `B2als_v2` server (2 processors, 4 GB) in Hyderabad, India. Caddy serves the web app, handles HTTPS, and shares requests between two copies of the API.
 
 ## The life of a ball
 
@@ -88,11 +88,11 @@ If the AI is down, keyword matching picks the tool, so common questions still wo
 | Chat stays open if the AI is down | A failed AI service should not stop the chat | Only the word list guards it then |
 | JWT for 7 days | No session lookup on each request | A token cannot be cancelled early |
 | Everything on one machine | No cost, simple | If it stops, everything stops |
-| Sydney, without a CDN | The AWS account allows EC2 only there, and CloudFront needs AWS to verify the account first | Fans on poor routes from India can get balls late |
+| One region (Hyderabad), without a CDN | Most fans are in India, and a nearby server passed the 1-second test where Sydney failed | Fans far from India wait longer |
 
 ## What breaks first at 100,000 fans
 
-These are estimates. We measured 50 clients, where the slowest delivery inside the server's network took 23 ms.
+These are estimates. We measured 50 clients from a home connection in India, where the slowest delivery took 259 ms.
 
 1. **Sending.** One ball to 100,000 fans every 2.5 s is 40,000 sends a second, before scores and chat. Two Node processes on a small machine cannot do that, and memory for that many sockets runs out too. *Already done:* each message is turned into text once and shared, and slow clients are dropped. *Next:* many WebSocket servers behind a load balancer, with roughly 5,000 to 10,000 fans each.
 2. **Everyone reconnecting at once.** After a network failure, 100,000 replays would hit Postgres. *Already done:* random, growing reconnect delays. *Next:* keep the last few hundred balls in memory on each server, which covers nearly every replay.

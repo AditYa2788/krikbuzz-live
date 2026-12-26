@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Deploys the latest pushed commit: pull, rebuild, then check the live link.
 set -euo pipefail
-HOST="${DEPLOY_HOST:-16.178.63.211}"
-KEY="${DEPLOY_KEY:-$HOME/.ssh/krikbuzz.pem}"
-SITE="${SITE_ADDRESS:-16-178-63-211.sslip.io}"
+HOST="${DEPLOY_HOST:-azureuser@172.128.40.5}"
+KEY="${DEPLOY_KEY:-$HOME/.ssh/krikbuzz_azure}"
+SITE="${SITE_ADDRESS:-krikbuzz.indiasouthcentral.cloudapp.azure.com}"
 
-ssh -i "$KEY" -o ConnectTimeout=15 "ec2-user@$HOST" "SITE_ADDRESS=$SITE bash -s" <<'REMOTE'
+ssh -i "$KEY" -o ConnectTimeout=15 "$HOST" "SITE_ADDRESS=$SITE bash -s" <<'REMOTE'
 set -euo pipefail
 [ -d krikbuzz-live ] || git clone -q https://github.com/AditYa2788/krikbuzz-live.git
 cd krikbuzz-live

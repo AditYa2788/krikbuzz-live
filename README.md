@@ -2,7 +2,7 @@
 
 A live cricket match centre. A simulated T20 match runs all day, and every fan sees each ball within a second. Fans can predict the next over, chat, and ask questions that are answered only from the match data. A fan who loses their connection gets every missed ball, in order, when they return.
 
-**Live link:** https://16-178-63-211.sslip.io
+**Live link:** https://krikbuzz.indiasouthcentral.cloudapp.azure.com
 
 | Test login | Email | Password |
 |---|---|---|
@@ -90,17 +90,16 @@ Other message types are `hello`, `score`, `commentary`, `chat`, `prediction_resu
 
 - **Unit tests:** 40, covering the scoreboard, 200 full simulated matches, the replay race, prediction rules, AI guardrails and moderation.
 - **Contract tests:** 17, run against the live link and, in CI, against a fresh copy of the whole stack.
-- **50-client test** (`loadtest/ws50.ts`, 26 December 2026):
+- **50-client test** (`loadtest/ws50.ts`, 27 December 2026), run for a minute each time from a home connection in India against the live link:
 
-| Measured from | Result | Median | 95% within | Slowest | Clients with every ball |
+| Run | Result | Median | 95% within | Slowest | Clients with every ball |
 |---|---|---|---|---|---|
-| The server, through the public link | Pass | 6 ms | 14 ms | 23 ms | 50 of 50 |
-| A home connection in India, first run | Fail | 403 ms | 3,017 ms | 23,433 ms | 47 of 50 |
-| The same connection, later | Fail | 113 ms | 925 ms | 2,126 ms | 49 of 50 |
+| 1 | Pass | 65 ms | 246 ms | 259 ms | 50 of 50 |
+| 2 | Pass | 11 ms | 94 ms | 196 ms | 50 of 50 |
 
-A run passes only if every delivery takes under 1 second. A client that is missing a ball here received it too late to be counted, or not before the test ended.
+A run passes only if every delivery takes under 1 second. The test also reconnects with an old `since`, and every missed ball arrived in order with no duplicates. The two computers' clocks are matched to within about 15 ms, so very small times are approximate.
 
-The app itself is fast. The other rows show the network between that connection and the server in Sydney, where many packets were lost. AWS allows this account to use only the Sydney region, and CloudFront is waiting for AWS to verify the account. See [ARCHITECTURE.md](ARCHITECTURE.md#trade-offs).
+The site first ran in Sydney, where the same test from the same connection failed because packets were lost on the long route (slowest deliveries between 2 and 23 seconds). Moving the server to India fixed it.
 
 ## AI usage log
 

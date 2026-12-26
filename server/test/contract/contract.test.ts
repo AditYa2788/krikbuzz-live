@@ -1,6 +1,6 @@
 /**
  * Contract tests. They only use HTTP and WebSockets, so they run against any address:
- *   SITE_URL=https://16-178-63-211.sslip.io npm run test:contract
+ *   SITE_URL=https://krikbuzz.indiasouthcentral.cloudapp.azure.com npm run test:contract
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';

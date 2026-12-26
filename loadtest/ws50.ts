@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 // `ws` is installed in server/, so load it from there.
 const WebSocket = createRequire(new URL('../server/package.json', import.meta.url))('ws') as typeof import('ws').WebSocket;
 
-const site = process.argv[2] ?? 'https://16-178-63-211.sslip.io';
+const site = process.argv[2] ?? 'https://krikbuzz.indiasouthcentral.cloudapp.azure.com';
 const clientCount = Number(process.argv[3] ?? 50);
 const seconds = Number(process.argv[4] ?? 40);
 const wsUrl = site.replace(/^http/, 'ws') + '/ws?matchId=demo';
