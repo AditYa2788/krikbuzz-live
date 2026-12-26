@@ -1,6 +1,9 @@
 import { computeScoreboard } from '../matches/scoreboard.js';
 import { ballsInCycle, findMatch, inTransaction, insertBall, lastSeq, startCycle } from '../matches/repository.js';
 import type { Ball } from '../matches/types.js';
+import { broadcastLeaderboard } from '../predictions/routes.js';
+import { nextOpenOver } from '../predictions/rules.js';
+import { scoreOver, type OverResult } from '../predictions/service.js';
 import { publishEvent } from '../realtime/events.js';
 import { redis } from '../redis.js';
 import type { Command } from './commands.js';
@@ -60,12 +63,17 @@ export class Simulator {
       wickets: this.state.wickets + (delivery.wicket ? 1 : 0),
       legalBalls: this.state.legalBalls + (delivery.legal ? 1 : 0),
     };
+    // An over is done after six legal balls, or when the innings ends in the middle of it.
+    const overDone = (delivery.legal && after.legalBalls % 6 === 0) || next.innings !== this.state.innings || next.finished;
     let ball: Ball;
+    let overResult: OverResult | null = null;
     try {
       ball = await inTransaction(async (db) => {
         // Waits for predictions that are being saved, and makes later ones see this ball.
         await db.query('SELECT 1 FROM matches WHERE id = $1 FOR UPDATE', [this.matchId]);
-        return insertBall(db, this.matchId, this.seq + 1, delivery, after);
+        const stored = await insertBall(db, this.matchId, this.seq + 1, delivery, after);
+        if (overDone) overResult = await scoreOver(db, this.matchId, delivery.cycle, delivery);
+        return stored;
       });
     } catch (err) {
       // We may not know whether the insert was saved. The database does.
@@ -80,13 +88,20 @@ export class Simulator {
     // Stored first, published second: anyone who hears about a ball can also replay it.
     await publishEvent(this.matchId, { ...ball });
     await this.publishScore();
+    if (overResult) await this.publishOverResult(overResult);
     return ball;
+  }
+
+  private async publishOverResult(result: OverResult): Promise<void> {
+    await publishEvent(this.matchId, { type: 'prediction_result', ...result });
+    await broadcastLeaderboard(this.matchId);
   }
 
   private async publishScore(): Promise<void> {
     const { title } = fixtureFor(this.state.cycle);
     const event = { type: 'score', matchId: this.matchId, title, lastSeq: this.seq, ...computeScoreboard(this.state.cycle, this.balls),
-      striker: this.state.striker, nonStriker: this.state.nonStriker };
+      striker: this.state.striker, nonStriker: this.state.nonStriker,
+      openOver: this.state.finished ? null : nextOpenOver(this.state, this.balls.at(-1)) };
     await redis.set(`score:${this.matchId}`, JSON.stringify(event));
     await publishEvent(this.matchId, event);
   }

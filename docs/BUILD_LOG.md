@@ -1,6 +1,11 @@
 # Build log (newest first)
 
 ## 26 Dec 2026
+- **Latency from India depends on the network route.** The app delivers in at most 35 ms measured on the server, but packets between one Indian home connection and Sydney were often lost (the server re-sent about 17% of TCP segments). Best fix: CloudFront, once AWS verifies the account.
+- **No break between matches.** A 15-second pause would break the "a ball at least every 3 seconds" rule, so the next match starts with the next ball.
+- **An admin pause ends by itself after 60 seconds,** so the demo cannot be left stopped.
+- **The leaderboard is a SQL query, not a Redis sorted set.** It is only recalculated once per over, and one source of truth cannot drift.
+- **An over cut short by the end of an innings is scored on the runs it had.** Otherwise those predictions would wait forever.
 - **Live link uses Caddy and sslip.io, not CloudFront and nginx.** AWS refuses CloudFront until Support verifies the account. Aditya approved opening ports 80 and 443 publicly. Caddy gets the HTTPS certificate and load-balances `api1`/`api2`. Trade-off: no CDN, and the hostname depends on the free sslip.io DNS service.
 - **Groq's free tier is 100 requests a day per model** (read from its response headers), far below one call per ball. Plan: the LLM writes reusable commentary lines per ball situation with player placeholders, which are stored and reused. Most of the quota is kept for Ask and moderation.
 - **Gemini fallback model:** `gemini-3.1-flash-lite` answered in about 1.4 s from the server. Several larger Flash models returned 503 or took over 8 s, and the 2.5 models returned 404.
