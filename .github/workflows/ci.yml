@@ -39,6 +39,8 @@ jobs:
         run: |
           echo "JWT_SECRET=$(openssl rand -hex 32)" >> ci.env
           echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> ci.env
+          # The tests use port 80, and 443 is sometimes taken on these machines.
+          echo "HTTPS_PORT=8443" >> ci.env
           docker compose --env-file ci.env up -d --build --quiet-pull
           timeout 60 sh -c 'until curl -fsS http://localhost/api/health; do sleep 1; done'
       - run: npm ci
