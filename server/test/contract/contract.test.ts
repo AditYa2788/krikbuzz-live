@@ -1,11 +1,11 @@
 /**
  * Contract tests. They only use HTTP and WebSockets, so they run against any address:
- *   BASE_URL=https://16-178-63-211.sslip.io npm run test:contract
+ *   SITE_URL=https://16-178-63-211.sslip.io npm run test:contract
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 
-const BASE = process.env.BASE_URL ?? 'http://localhost';
+const BASE = process.env.SITE_URL ?? 'http://localhost';
 const run = `${Date.now()}${Math.floor(Math.random() * 1e6)}`;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
