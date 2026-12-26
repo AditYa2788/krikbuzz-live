@@ -1,0 +1,57 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: server } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run build
+
+  # Starts the real stack (Postgres, Redis, two APIs, simulator, Caddy) and tests it from outside.
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: server/package-lock.json }
+      - name: Start the stack
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> ci.env
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" >> ci.env
+          docker compose --env-file ci.env up -d --build --quiet-pull
+          timeout 60 sh -c 'until curl -fsS http://localhost/api/health; do sleep 1; done'
+      - run: npm ci
+        working-directory: server
+      - run: npm run test:contract
+        working-directory: server
+      - if: failure()
+        run: docker compose --env-file ci.env logs --tail 80
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Scan the whole history for secrets
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --no-banner
