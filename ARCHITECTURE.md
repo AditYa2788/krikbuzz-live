@@ -88,7 +88,7 @@ If the AI is down, keyword matching picks the tool, so common questions still wo
 | Chat stays open if the AI is down | A failed AI service should not stop the chat | Only the word list guards it then |
 | JWT for 7 days | No session lookup on each request | A token cannot be cancelled early |
 | Everything on one machine | No cost, simple | If it stops, everything stops |
-| One region (Hyderabad), without a CDN | Most fans are in India, and a nearby server passed the 1-second test where Sydney failed | Fans far from India wait longer |
+| One region (Hyderabad), without a CDN | Most fans are in India, so the server is close to them | Fans far from India wait longer |
 
 ## What breaks first at 100,000 fans
 

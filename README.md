@@ -100,8 +100,6 @@ Other message types are `hello`, `score`, `commentary`, `chat`, `prediction_resu
 
 A run passes only if every delivery takes under 1 second. The test also reconnects with an old `since`, and every missed ball arrived in order with no duplicates. The two computers' clocks are matched to within about 15 ms, so very small times are approximate.
 
-The site first ran in Sydney, where the same test from the same connection failed because packets were lost on the long route (slowest deliveries between 2 and 23 seconds). Moving the server to India fixed it.
-
 ## AI usage log
 
 - **My part:** the idea and direction, the project brief with its scope and priorities, the choice of hosting, the accounts and keys, and the final decisions.
