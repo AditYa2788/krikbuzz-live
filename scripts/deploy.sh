@@ -14,6 +14,10 @@ docker compose --env-file ~/krikbuzz.env build -q api1 caddy
 # Stop here, with the old version still running, if the new build cannot start.
 docker compose --env-file ~/krikbuzz.env run --rm --no-deps -T api1 node dist/smoke.js </dev/null
 docker compose --env-file ~/krikbuzz.env up -d --remove-orphans --quiet-pull
+docker image prune -f >/dev/null
+# Check the site every 5 minutes, and start again anything that has stopped answering.
+chmod +x scripts/watchdog.sh
+echo "*/5 * * * * SITE_ADDRESS=$SITE_ADDRESS $PWD/scripts/watchdog.sh >> $HOME/watchdog.log 2>&1" | crontab -
 docker compose --env-file ~/krikbuzz.env ps --format '{{.Service}} {{.Status}}'
 REMOTE
 

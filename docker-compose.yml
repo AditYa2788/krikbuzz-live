@@ -1,5 +1,11 @@
 # Production: docker compose --env-file ~/krikbuzz.env up -d --build
+# Without a limit, weeks of logs would fill the disk.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
 x-api: &api
+  logging: *logging
   build: ./server
   image: krikbuzz-server
   restart: always
@@ -19,6 +25,7 @@ x-env: &env
 
 services:
   postgres:
+    logging: *logging
     image: postgres:16-alpine
     restart: always
     environment:
@@ -32,6 +39,7 @@ services:
       retries: 20
 
   redis:
+    logging: *logging
     image: redis:7-alpine
     restart: always
     healthcheck:
@@ -53,6 +61,7 @@ services:
     environment: { <<: *env, INSTANCE_NAME: simulator }
 
   caddy:
+    logging: *logging
     build: ./web
     image: krikbuzz-web
     restart: always
