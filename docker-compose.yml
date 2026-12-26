@@ -44,6 +44,11 @@ services:
     <<: *api
     environment: { <<: *env, INSTANCE_NAME: api2 }
 
+  simulator:
+    <<: *api
+    command: ["node", "dist/simulator/index.js"]
+    environment: { <<: *env, INSTANCE_NAME: simulator }
+
   caddy:
     image: caddy:2-alpine
     restart: always

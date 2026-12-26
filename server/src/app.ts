@@ -1,6 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import { authRoutes } from './auth/routes.js';
+import { errorHandler, HttpError } from './http/errors.js';
+import { matchRoutes } from './matches/routes.js';
 
 export function createApp(): express.Express {
   const app = express();
@@ -14,6 +17,14 @@ export function createApp(): express.Express {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/api/auth', authRoutes);
+  app.use('/api/matches', matchRoutes);
+
+  app.use('/api', () => {
+    throw new HttpError(404, 'NOT_FOUND', 'No such endpoint.');
+  });
+  app.use(errorHandler);
 
   return app;
 }

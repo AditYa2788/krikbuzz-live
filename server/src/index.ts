@@ -1,16 +1,13 @@
 import { createServer } from 'node:http';
-import { WebSocketServer } from 'ws';
-import { config } from './config.js';
 import { createApp } from './app.js';
+import { seedDemoUsers } from './auth/service.js';
+import { config } from './config.js';
 import { migrateUp } from './db/migrate.js';
+import { attachWebSockets } from './realtime/server.js';
 
 await migrateUp();
+await seedDemoUsers();
 
 const server = createServer(createApp());
-const wss = new WebSocketServer({ server, path: '/ws' });
-wss.on('connection', (socket) => {
-  socket.on('error', () => socket.terminate());
-  socket.send(JSON.stringify({ type: 'hello', instance: config.INSTANCE_NAME, serverTime: new Date().toISOString() }));
-});
-
+await attachWebSockets(server);
 server.listen(config.PORT, () => console.log(`${config.INSTANCE_NAME} listening on ${config.PORT}`));
