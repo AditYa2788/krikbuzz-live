@@ -10,7 +10,7 @@ set -euo pipefail
 [ -d krikbuzz-live ] || git clone -q https://github.com/AditYa2788/krikbuzz-live.git
 cd krikbuzz-live
 git pull -q --ff-only
-docker compose --env-file ~/krikbuzz.env build -q api1
+docker compose --env-file ~/krikbuzz.env build -q api1 caddy
 docker compose --env-file ~/krikbuzz.env up -d --remove-orphans --quiet-pull
 docker compose --env-file ~/krikbuzz.env ps --format '{{.Service}} {{.Status}}'
 REMOTE

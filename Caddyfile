@@ -1,11 +1,30 @@
 # Caddy gets and renews the HTTPS certificate by itself.
 {$SITE_ADDRESS::80} {
 	encode gzip
-	# Two API copies share the load. Caddy upgrades WebSockets automatically.
-	reverse_proxy api1:3000 api2:3000 {
-		lb_policy round_robin
-		lb_try_duration 5s
-		health_uri /api/health
-		health_interval 5s
+
+	@backend path /api/* /ws
+	handle @backend {
+		# Two API copies share the load. Caddy upgrades WebSockets automatically.
+		reverse_proxy api1:3000 api2:3000 {
+			lb_policy round_robin
+			lb_try_duration 5s
+			health_uri /api/health
+			health_interval 5s
+		}
+	}
+
+	handle {
+		root * /srv
+		header {
+			Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' wss://{host}; frame-ancestors 'none'; base-uri 'self'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy same-origin
+			Cache-Control "no-cache"
+		}
+		# File names in /assets contain a hash of the content, so they never change.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
 	}
 }

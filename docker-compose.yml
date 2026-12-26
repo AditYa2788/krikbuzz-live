@@ -13,6 +13,9 @@ x-env: &env
   JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
   GROQ_API_KEY: ${GROQ_API_KEY:-}
   GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  PUBLIC_URL: https://${SITE_ADDRESS:-localhost}
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
 
 services:
   postgres:
@@ -50,7 +53,8 @@ services:
     environment: { <<: *env, INSTANCE_NAME: simulator }
 
   caddy:
-    image: caddy:2-alpine
+    build: ./web
+    image: krikbuzz-web
     restart: always
     ports: ["80:80", "443:443"]
     environment:
