@@ -56,6 +56,7 @@ describe('Ask planning', () => {
     expect(readPlan({ tool: 'drop_table' })).toBeNull();
     expect(readPlan({ tool: 'constructor' })).toBeNull();
     expect(readPlan('text')).toBeNull();
+    expect(readPlan({ tool: 'over_summary' })).toEqual({ tool: 'last_over' });
     expect(readPlan({ tool: 'over_summary', over: 3, innings: 9 })).toEqual({ tool: 'over_summary', over: 3 });
   });
   it('finds players by part of their name, but not when it is unclear', () => {
@@ -91,6 +92,11 @@ describe('Ask tools', () => {
 });
 
 describe('reusable commentary lines', () => {
+  it('never names who took a catch, because the data does not say', () => {
+    expect(isReusableLine('{batter} is caught by {bowler}!', 'caught')).toBe(false);
+    expect(isReusableLine('{batter} is caught off {bowler}!', 'caught')).toBe(true);
+  });
+
   it('keeps safe lines and drops lines that claim things we cannot know', () => {
     expect(isReusableLine('{batter} drives {bowler} to the fence for four.', 'four')).toBe(true);
     for (const bad of ['Kohli drives it for four.', '{batter} hits another boundary!', '{batter} reaches 50 in style!', '{batter} hits it past {fielder} for four.', 'The {batter} hits a four.', '{batter} watches it closely.', 42]) {

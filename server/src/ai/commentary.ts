@@ -39,6 +39,9 @@ export const fillLine = (line: string, ball: Ball) =>
 // A reusable line knows only the kind of ball, so it must not claim anything about the match so far.
 const UNKNOWABLE = /\d|\b(first|second|third|again|another|fifty|half-century|century|hundred|hat-trick|record|milestone|consecutive|back-to-back|captain|debut|over|start|opening|opener|spell|early|finally)\b/i;
 
+// The data names the bowler but not the fielder, so no line may say who took a catch.
+const NAMES_CATCHER = /\b(?:caught|catch|held|taken) by\b|\bcaught and bowled\b/i;
+
 // A line must say what happened, otherwise a four can read like a dot ball.
 const MUST_SAY: Record<string, RegExp> = {
   dot: /dot|no run|defen[cs]e|defend|block|leave|leaves|miss|beat|cannot|can't|nothing|tight/i,
@@ -61,16 +64,16 @@ export function isReusableLine(line: unknown, situation: string): line is string
   if (typeof line !== 'string' || line.split(/\s+/).length > MAX_WORDS || line.length < 10) return false;
   const placeholders = line.match(/\{[^}]*\}/g) ?? [];
   if (!MUST_SAY[situation]?.test(line) || /\b(the|a|an) \{/i.test(line)) return false;
-  return placeholders.length > 0 && placeholders.every((p) => p === '{batter}' || p === '{bowler}') && !UNKNOWABLE.test(line);
+  return placeholders.length > 0 && placeholders.every((p) => p === '{batter}' || p === '{bowler}') && !UNKNOWABLE.test(line) && !NAMES_CATCHER.test(line);
 }
 
 const LIVE_PROMPT = `You are a lively cricket commentator. You get one ball as JSON. Reply with JSON {"line": "..."}: one sentence of at most 20 words about this ball.
-Use only facts in the JSON. Do not add statistics, milestones, field positions as fact, or events that are not in it.`;
+Use only facts in the JSON. Do not add statistics, milestones, field positions as fact, or events that are not in it. For a catch, the fielder is unknown: never say who caught it.`;
 
 const LINES_PROMPT = `You write reusable cricket commentary. You get a situation, meaning what happened on one ball. Reply with JSON {"lines": ["...", ...]} holding 12 different lively lines of at most 16 words.
 Write {batter} and {bowler} (exactly like that) in place of player names, and use at least one of them in every line. For a wicket, {batter} is the player who is out.
 Every line must name what happened, for example "four" or "caught". Never put "the" before a placeholder.
-You know nothing else about the match: no digits, no scores, no milestones, no "again", "another", "first" or "second".`;
+You know nothing else about the match: no digits, no scores, no milestones, no "again", "another", "first" or "second". Never say who took a catch.`;
 
 export class Commentator {
   private lines = new Map<string, string[]>();
@@ -124,7 +127,7 @@ export class Commentator {
     };
     const reply = (await askLlm({ task: 'commentary', system: LIVE_PROMPT, input: facts, timeoutMs: LIVE_TIMEOUT_MS })) as { line?: unknown } | null;
     const line = reply?.line;
-    if (typeof line !== 'string' || line.split(/\s+/).length > MAX_WORDS) return null;
+    if (typeof line !== 'string' || line.split(/\s+/).length > MAX_WORDS || NAMES_CATCHER.test(line)) return null;
     return isGrounded(line, facts, []) ? line : null;
   }
 

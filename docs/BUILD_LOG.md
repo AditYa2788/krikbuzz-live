@@ -1,6 +1,8 @@
 # Build log (newest first)
 
 ## 27 Dec 2026
+- **Fixed: "What happened in the last over?" was refused.** The AI sometimes picked the numbered-over tool without a number. That now means the last over.
+- **Fixed: commentary said the bowler took the catch.** The data has no fielder, so lines that name a catcher are now rejected.
 - **Moved from AWS Sydney to Azure Hyderabad.** From the same home connection in India, connecting takes 43 ms instead of 210 ms, and the 50-client test now passes (slowest delivery 259 ms and 196 ms in two runs). Azure for Students allows only five regions, and Hyderabad is the one in India. It is paid from student credit with the spending limit on.
 - **The address is Azure's own DNS name,** so the live link no longer depends on sslip.io.
 - **Reboot test on the new server:** the site answered again after 31 seconds, with no manual step.
