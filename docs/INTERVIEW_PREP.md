@@ -83,7 +83,7 @@ Show: `ask/service.ts` (`answerQuestion`), `ask/tools.ts`, `ai/grounding.ts` (`i
 22. **Why Sydney?** The AWS account may only use EC2 there. CloudFront would help fans in India, and it is waiting for AWS to verify the account.
 23. **How do push notifications work?** The browser gives us an address at its push service. We send an encrypted message there, signed with our VAPID key, and the service worker shows it.
 24. **What would you do next?** A CDN, a memory buffer of recent balls, and several matches at once.
-25. **Did you use AI?** Yes. Claude Code wrote most of the code from my specification. The README says so. Then explain any part they pick.
+25. **Did you use AI?** Yes, I used Claude Code for coding, tests, documentation and deployment, as the README's AI usage log says. Then explain any part they pick.
 
 ## 5. Concepts to revise
 

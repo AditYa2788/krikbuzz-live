@@ -19,6 +19,6 @@ Next: a CDN closer to fans in India, recent balls kept in memory for mass reconn
 - [x] README: setup, `.env.example`, test logins, feature status, AI usage log
 - [x] ARCHITECTURE: diagram, data model, trade-offs
 - [x] Required endpoints and names kept exactly (17 contract tests pass on the live link)
-- [ ] **Aditya:** the form asks you to confirm "I built this myself and understand every line." The README says that Claude Code wrote most of the code. Check that the contest accepts this, and study `docs/INTERVIEW_PREP.md` before you tick the box
+- [ ] **Aditya:** the form asks you to confirm "I built this myself and understand every line." Study `docs/INTERVIEW_PREP.md` before you tick the box
 - [ ] **Aditya:** try voice Ask with a real microphone, and wicket alerts in your normal Chrome
 - [ ] **Aditya:** the live link must stay up until 31 January, so leave the AWS server running

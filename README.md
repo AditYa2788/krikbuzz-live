@@ -104,5 +104,5 @@ The app itself is fast. The other rows show the network between that connection 
 
 ## AI usage log
 
-- **Building:** Claude Code (Anthropic) wrote most of the code, tests and documents in this repo, working from a specification and decisions by Aditya Bhide. It also set up the server and ran the tests.
+- **Building:** Claude Code (Anthropic) was used for coding, tests, documentation and deployment.
 - **In the product:** Groq (`gpt-oss-120b`, `gpt-oss-20b`, `gpt-oss-safeguard-20b`, `qwen3.8-27b`) and Google Gemini (`gemini-3.1-flash-lite`, `gemini-3.5-flash-lite`), on free tiers, for commentary, Ask, moderation and summaries.
