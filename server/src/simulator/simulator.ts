@@ -1,3 +1,5 @@
+import { Commentator } from '../ai/commentary.js';
+import { summariseInnings } from '../ai/summary.js';
 import { computeScoreboard } from '../matches/scoreboard.js';
 import { ballsInCycle, findMatch, inTransaction, insertBall, lastSeq, startCycle } from '../matches/repository.js';
 import type { Ball } from '../matches/types.js';
@@ -21,6 +23,7 @@ export class Simulator {
   private intervalMs = DEFAULT_INTERVAL_MS;
   private pausedUntil = 0;
   private forceWicket = false;
+  private commentator = new Commentator();
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private matchId: string) {}
@@ -30,6 +33,7 @@ export class Simulator {
     const match = await findMatch(this.matchId);
     if (!match) throw new Error(`match ${this.matchId} not found`);
     this.seq = await lastSeq(this.matchId);
+    await this.commentator.load();
     this.balls = await ballsInCycle(this.matchId, match.cycle);
     this.state = this.balls.reduce<MatchState>(applyBall, startMatch(match.cycle));
     if (this.balls.length === 0) await this.announceCycle(match.cycle);
@@ -57,6 +61,7 @@ export class Simulator {
     if (this.state.finished) await this.nextCycle();
     const delivery = drawBall(this.state, Math.random, this.forceWicket);
     const next = applyBall(this.state, delivery);
+    const inningsDone = next.innings !== this.state.innings || next.finished;
     // At an innings change `next` is already the new innings, so count from the old state.
     const after = {
       runs: this.state.runs + delivery.runsBat + delivery.extras,
@@ -64,7 +69,7 @@ export class Simulator {
       legalBalls: this.state.legalBalls + (delivery.legal ? 1 : 0),
     };
     // An over is done after six legal balls, or when the innings ends in the middle of it.
-    const overDone = (delivery.legal && after.legalBalls % 6 === 0) || next.innings !== this.state.innings || next.finished;
+    const overDone = (delivery.legal && after.legalBalls % 6 === 0) || inningsDone;
     let ball: Ball;
     let overResult: OverResult | null = null;
     try {
@@ -89,7 +94,18 @@ export class Simulator {
     await publishEvent(this.matchId, { ...ball });
     await this.publishScore();
     if (overResult) await this.publishOverResult(overResult);
+
+    // No await: the AI may take seconds, and the next ball must not wait for it.
+    this.commentator.commentOn(ball).catch((err) => console.error('commentary:', err));
+    if (inningsDone) this.summarise(ball.innings).catch((err) => console.error('summary:', err));
     return ball;
+  }
+
+  private async summarise(innings: number): Promise<void> {
+    const { cycle } = this.state;
+    const board = computeScoreboard(cycle, this.balls);
+    const balls = this.balls.filter((ball) => ball.innings === innings);
+    await summariseInnings(this.matchId, cycle, board.inningsCards[innings - 1]!, balls, board.result);
   }
 
   private async publishOverResult(result: OverResult): Promise<void> {

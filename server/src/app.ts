@@ -1,7 +1,9 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import { askRoutes } from './ask/routes.js';
 import { authRoutes } from './auth/routes.js';
+import { chatRoutes } from './chat/routes.js';
 import { errorHandler, HttpError } from './http/errors.js';
 import { matchRoutes } from './matches/routes.js';
 import { predictionRoutes } from './predictions/routes.js';
@@ -20,7 +22,7 @@ export function createApp(): express.Express {
   });
 
   app.use('/api/auth', authRoutes);
-  app.use('/api/matches', matchRoutes, predictionRoutes);
+  app.use('/api/matches', matchRoutes, predictionRoutes, chatRoutes, askRoutes);
 
   app.use('/api', () => {
     throw new HttpError(404, 'NOT_FOUND', 'No such endpoint.');

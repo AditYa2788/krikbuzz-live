@@ -11,18 +11,22 @@ const BALL_COLUMNS = `match_id AS "matchId", seq, cycle, innings, over, ball_in_
   batter, non_striker AS "nonStriker", bowler, runs_bat AS "runsBat", extras, extra_type AS "extraType",
   wicket, wicket_kind AS "wicketKind", dismissed, runs_after AS "runsAfter", wickets_after AS "wicketsAfter",
   legal_after AS "legalAfter", created_at AS "createdAt"`;
+const WITH_COMMENTARY = `${BALL_COLUMNS},
+  (SELECT c.text FROM commentary c WHERE c.match_id = balls.match_id AND c.seq = balls.seq) AS commentary`;
 
 type BallRow = Delivery & {
   matchId: string; seq: number; runsAfter: number; wicketsAfter: number; legalAfter: number; createdAt: Date;
+  commentary?: string | null;
 };
 
-function toBall({ runsAfter, wicketsAfter, legalAfter, createdAt, matchId, seq, ...delivery }: BallRow): Ball {
+function toBall({ runsAfter, wicketsAfter, legalAfter, createdAt, matchId, seq, commentary, ...delivery }: BallRow): Ball {
   return {
     type: 'ball', seq, matchId, ...delivery,
     runs: delivery.runsBat + delivery.extras,
     display: `${delivery.over - 1}.${delivery.ballInOver}`,
     scoreAfter: { runs: runsAfter, wickets: wicketsAfter, overs: formatOvers(legalAfter) },
     createdAt: createdAt.toISOString(),
+    commentary: commentary ?? null,
   };
 }
 
@@ -37,7 +41,7 @@ export async function findMatch(id: string): Promise<Match | null> {
 /** Used by both GET /balls and the WebSocket replay, so they can never disagree. */
 export async function ballsSince(matchId: string, since: number, limit: number): Promise<Ball[]> {
   const { rows } = await pool.query<BallRow>(
-    `SELECT ${BALL_COLUMNS} FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq LIMIT $3`,
+    `SELECT ${WITH_COMMENTARY} FROM balls WHERE match_id = $1 AND seq > $2 ORDER BY seq LIMIT $3`,
     [matchId, since, limit],
   );
   return rows.map(toBall);

@@ -63,9 +63,9 @@ export async function attachWebSockets(server: Server): Promise<Hub> {
     }
   }, PING_MS).unref();
 
-  // The simulator adds these up to see whether anyone is watching. The keys expire if we crash.
+  // The simulator adds these up to see whether anyone is watching. The time shows if a report is old.
   setInterval(() => {
-    redis.set(`viewers:${config.INSTANCE_NAME}`, hub.size, 'EX', 15).catch(() => {});
+    redis.hset('viewers', config.INSTANCE_NAME, JSON.stringify({ count: hub.size, at: Date.now() })).catch(() => {});
   }, COUNT_MS).unref();
 
   return hub;

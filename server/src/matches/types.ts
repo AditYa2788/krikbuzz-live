@@ -29,6 +29,8 @@ export interface Ball extends Delivery {
   display: string;
   scoreAfter: { runs: number; wickets: number; overs: string };
   createdAt: string;
+  /** Written a moment after the ball, so it is null on the live message. */
+  commentary: string | null;
 }
 
 /** Six legal balls make an over: 9 legal balls is "1.3". */
