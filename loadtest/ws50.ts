@@ -64,8 +64,11 @@ const sockets = await Promise.all(Array.from({ length: clientCount }, () => new 
     arrivals.set(message.seq, entry);
   });
 })));
+// Start counting after a first ball, once every client is surely connected.
 await sleep(1000);
-const startSeq = Math.max(0, ...arrivals.keys());
+arrivals.clear();
+while (arrivals.size === 0) await sleep(50);
+const startSeq = Math.max(...arrivals.keys());
 await sleep(seconds * 1000);
 const endSeq = Math.max(...arrivals.keys());
 await sleep(1500); // let the last counted ball reach everyone

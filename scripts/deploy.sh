@@ -13,6 +13,12 @@ git pull -q --ff-only
 docker compose --env-file ~/krikbuzz.env build -q api1 caddy
 # Stop here, with the old version still running, if the new build cannot start.
 docker compose --env-file ~/krikbuzz.env run --rm --no-deps -T api1 node dist/smoke.js </dev/null
+# One at a time, so one API copy is always answering and the match pauses only for a moment.
+docker compose --env-file ~/krikbuzz.env up -d --quiet-pull postgres redis
+for service in api1 api2 simulator; do
+  docker compose --env-file ~/krikbuzz.env up -d --no-deps "$service"
+  sleep 6
+done
 docker compose --env-file ~/krikbuzz.env up -d --remove-orphans --quiet-pull
 docker image prune -f >/dev/null
 # Check the site every 5 minutes, and start again anything that has stopped answering.

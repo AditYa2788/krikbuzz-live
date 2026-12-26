@@ -6,6 +6,8 @@ x-logging: &logging
 
 x-api: &api
   logging: *logging
+  # Passes the stop signal on to Node. Without it, every deploy waits 10 seconds to stop it by force.
+  init: true
   build: ./server
   image: krikbuzz-server
   restart: always
