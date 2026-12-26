@@ -68,11 +68,6 @@ services:
     image: krikbuzz-web
     restart: always
     ports: ["80:80", "${HTTPS_PORT:-443}:443"]
-    # Balls are small messages with pauses between them. After a lost packet, retry at a steady pace
-    # instead of doubling the wait each time, and do not slow down after a pause.
-    sysctls:
-      net.ipv4.tcp_thin_linear_timeouts: 1
-      net.ipv4.tcp_slow_start_after_idle: 0
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     volumes:
