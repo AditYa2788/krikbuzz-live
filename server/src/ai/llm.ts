@@ -17,12 +17,12 @@ const MODELS: Record<Task, Model[]> = {
   moderation: [groq('openai/gpt-oss-safeguard-20b'), groq('openai/gpt-oss-20b'), ...LITE],
   commentary: [groq('qwen/qwen3.8-27b')],
   'commentary-lines': [...LITE, groq('qwen/qwen3.8-27b')],
-  summary: [...LITE, groq('openai/gpt-oss-120b')],
+  summary: [...LITE, groq('qwen/qwen3.8-27b')],
 };
 
 /** Calls allowed per day. When a budget runs out, the feature uses its non-AI fallback. */
 const DAILY_LIMIT: Record<Task, number> = {
-  ask: 600, moderation: 400, commentary: 80, 'commentary-lines': 60, summary: 60,
+  ask: 600, moderation: 400, commentary: 80, 'commentary-lines': 60, summary: 350,
 };
 
 /**

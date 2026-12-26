@@ -4,7 +4,6 @@ import type { Ball } from '../matches/types.js';
 import { publishEvent } from '../realtime/events.js';
 import { fixtureFor } from '../simulator/fixtures.js';
 import { isGrounded } from './grounding.js';
-import { viewerCount } from './commentary.js';
 import { askLlm } from './llm.js';
 
 export interface InningsSummary { summary: string; highlights: string[]; source: 'llm' | 'template' }
@@ -48,12 +47,13 @@ export async function summariseInnings(matchId: string, cycle: number, card: Inn
   const facts = inningsFacts(card, balls, result);
   const players = [fixtureFor(cycle).battingFirst, fixtureFor(cycle).battingSecond].flatMap((team) => team.players);
   let summary = templateSummary(facts);
-  if ((await viewerCount()) > 0) {
-    const reply = (await askLlm({ task: 'summary', system: PROMPT, input: facts, timeoutMs: 15_000 })) as Partial<InningsSummary> | null;
-    const { summary: text, highlights } = reply ?? {};
-    const valid = typeof text === 'string' && Array.isArray(highlights) && highlights.length === 3 && highlights.every((h) => typeof h === 'string');
-    if (valid && isGrounded([text, ...highlights].join(' '), facts, players)) summary = { summary: text, highlights, source: 'llm' };
-  }
+  // About 290 innings end each day, so this fits the free quota even when nobody is watching.
+  const reply = (await askLlm({ task: 'summary', system: PROMPT, input: facts, timeoutMs: 15_000 })) as Partial<InningsSummary> | null;
+  const { summary: text, highlights } = reply ?? {};
+  if (!reply) console.warn('summary: no reply from the LLM');
+  const valid = typeof text === 'string' && Array.isArray(highlights) && highlights.length === 3 && highlights.every((h) => typeof h === 'string');
+  if (valid && isGrounded([text, ...highlights].join(' '), facts, players)) summary = { summary: text, highlights, source: 'llm' };
+  else if (reply) console.warn('summary: rejected', JSON.stringify(reply).slice(0, 500));
   await pool.query(
     'INSERT INTO innings_summaries (match_id, cycle, innings, summary) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING',
     [matchId, cycle, card.innings, JSON.stringify(summary)],

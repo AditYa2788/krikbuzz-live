@@ -31,7 +31,7 @@ export function NotifyButton() {
   };
   return (
     <div className="space-y-2">
-      <button className={plainButton} aria-pressed={on} disabled={busy} onClick={toggle}>{on ? 'Turn off wicket alerts' : 'Get wicket alerts'}</button>
+      <button className={plainButton} aria-pressed={on} disabled={busy} onClick={toggle}>{busy ? (on ? 'Turning off' : 'Turning on') : on ? 'Turn off wicket alerts' : 'Get wicket alerts'}</button>
       {error && <ErrorNote>{error}</ErrorNote>}
     </div>
   );
