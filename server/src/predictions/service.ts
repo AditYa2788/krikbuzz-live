@@ -56,13 +56,13 @@ export async function scoreOver(db: pg.PoolClient, matchId: string, cycle: numbe
   return { cycle, innings, over, runs, bucket: actual };
 }
 
-export async function leaderboard(matchId: string): Promise<LeaderboardRow[]> {
+export async function leaderboard(matchId: string, limit = 1000): Promise<LeaderboardRow[]> {
   const { rows } = await pool.query<LeaderboardRow>(
     `SELECT RANK() OVER (ORDER BY COALESCE(sum(p.points), 0) DESC)::int AS rank,
             u.id AS "userId", u.name, COALESCE(sum(p.points), 0)::int AS points
      FROM predictions p JOIN users u ON u.id = p.user_id
-     WHERE p.match_id = $1 GROUP BY u.id, u.name ORDER BY points DESC, u.name, u.id LIMIT 100`,
-    [matchId],
+     WHERE p.match_id = $1 GROUP BY u.id, u.name ORDER BY points DESC, u.name, u.id LIMIT $2`,
+    [matchId, limit],
   );
   return rows;
 }

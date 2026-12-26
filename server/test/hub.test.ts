@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import type { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
+import { replayFrom } from '../src/matches/repository.js';
 import { Hub, type SeqMessage } from '../src/realtime/hub.js';
 
 class FakeSocket extends EventEmitter {
@@ -25,6 +26,15 @@ function setup(count: number) {
   const bowl = (seq: number) => { stored.push(makeBall(seq)); return hub.publish('demo', JSON.stringify(makeBall(seq))); };
   return { hub, hooks, stored, bowl };
 }
+
+describe('replayFrom', () => {
+  it('keeps a real position, however old', () => expect(replayFrom(7, 90_000)).toBe(7));
+  it('starts a new fan at the recent balls', () => {
+    expect(replayFrom(0, 90_000)).toBe(89_500);
+    expect(replayFrom(0, 20)).toBe(0);
+  });
+  it('treats a seq from the future as up to date', () => expect(replayFrom(500, 100)).toBe(100));
+});
 
 describe('Hub', () => {
   it('replays missed balls in order, then goes live', async () => {

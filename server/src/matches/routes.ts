@@ -3,7 +3,7 @@ import { requireAdmin, requireAuth } from '../auth/middleware.js';
 import { HttpError } from '../http/errors.js';
 import { parseSince } from '../realtime/server.js';
 import { commandSchema, sendCommand } from '../simulator/commands.js';
-import { ballsInCycle, ballsSince, findMatch, lastSeq, listMatches, MAX_BALLS_PER_PAGE, type Match } from './repository.js';
+import { ballsInCycle, ballsSince, findMatch, lastSeq, listMatches, MAX_BALLS_PER_PAGE, replayFrom, type Match } from './repository.js';
 import { computeScoreboard } from './scoreboard.js';
 
 declare global {
@@ -38,9 +38,11 @@ matchRoutes.get('/:id', loadMatch, async (_req, res) => {
 matchRoutes.get('/:id/balls', loadMatch, async (req, res) => {
   const raw = req.query.since;
   const since = typeof raw === 'string' || raw === undefined ? parseSince(raw ?? null) : undefined;
-  if (since === undefined) throw new HttpError(400, 'INVALID_SINCE', 'since must be a whole number, 0 or more.');
+  if (since === undefined) throw new HttpError(400, 'INVALID_SINCE', 'since must be a whole number.');
+  const { id } = res.locals.match;
+  const from = replayFrom(since ?? 0, await lastSeq(id));
   // Ask for one extra row: if it exists, there is another page.
-  const balls = await ballsSince(res.locals.match.id, since ?? 0, MAX_BALLS_PER_PAGE + 1);
+  const balls = await ballsSince(id, from, MAX_BALLS_PER_PAGE + 1);
   const hasMore = balls.length > MAX_BALLS_PER_PAGE;
   res.json({ balls: hasMore ? balls.slice(0, -1) : balls, hasMore });
 });

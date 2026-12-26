@@ -76,8 +76,20 @@ describe.concurrent('balls and simulate', () => {
     body.balls.forEach((ball: any, i: number) => expect(ball).toMatchObject({ type: 'ball', seq: since + 1 + i }));
   });
   it('validates since and the match', async () => {
-    expect((await call('/matches/demo/balls?since=-1')).status).toBe(400);
+    expect((await call('/matches/demo/balls?since=abc')).status).toBe(400);
     expect((await call('/matches/nope/balls')).status).toBe(404);
+  });
+  it('gives a fan who has seen nothing the recent balls, ending with the newest', async () => {
+    const latest = await lastSeq();
+    const { balls } = (await call('/matches/demo/balls?since=0')).body;
+    expect(balls.length).toBeLessThanOrEqual(505);
+    expect(balls.at(-1).seq).toBeGreaterThanOrEqual(latest);
+    balls.forEach((ball: any, i: number) => expect(ball.seq).toBe(balls[0].seq + i));
+  });
+  it('answers unreadable input with 400, not 500', async () => {
+    expect((await call('/matches/a%00b/balls')).status).toBe(400);
+    expect((await call('/matches/%E0%A4%A')).status).toBe(400);
+    expect((await call('/matches/demo/chat', { token: fan, body: { text: 'a\u0000b' } })).status).toBe(400);
   });
   it('lets only an admin simulate', async () => {
     expect((await call('/matches/demo/simulate', { method: 'POST' })).status).toBe(401);
@@ -100,6 +112,14 @@ describe.concurrent('websocket', () => {
     expect(seqs).toEqual(seqs.map((_, i) => since + 1 + i));
     // Only balls carry a top-level seq.
     expect(viewer.messages.filter((m) => m.type !== 'ball' && 'seq' in m)).toEqual([]);
+  });
+  it('is live within seconds for since=0, and for a since from the future', async () => {
+    const latest = await lastSeq();
+    for (const since of [0, latest + 100_000]) {
+      const viewer = watch(`matchId=demo&since=${since}`);
+      await viewer.until((m) => m.type === 'ball' && m.seq > latest, 8000);
+      viewer.socket.close();
+    }
   });
   it('refuses an unknown match and an invalid since', async () => {
     for (const query of ['matchId=nope', 'matchId=demo&since=abc']) {
@@ -169,6 +189,8 @@ describe.concurrent('chat', () => {
   });
   it('allows 5 messages in 10 seconds, even when 6 arrive together', async () => {
     const token = await newFan();
+    // A message stopped by the word list does not use up one of the five.
+    expect((await call('/matches/demo/chat', { token, body: { text: 'you are a stupid idiot' } })).status).toBe(422);
     const sent = await Promise.all(Array.from({ length: 6 }, (_, i) => call('/matches/demo/chat', { token, body: { text: `Good over ${i}` } })));
     expect(sent.map((s) => s.status).sort()).toEqual([201, 201, 201, 201, 201, 429]);
     expect(Number(sent.find((s) => s.status === 429)!.headers.get('retry-after'))).toBeGreaterThan(0);

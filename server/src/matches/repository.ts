@@ -3,6 +3,17 @@ import { pool } from '../db/pool.js';
 import { formatOvers, type Ball, type Delivery } from './types.js';
 
 export const MAX_BALLS_PER_PAGE = 5000;
+const RECENT_BALLS = 500; // About two matches.
+
+/**
+ * Where to start sending from. The match never ends, so its full history grows by about 34,000 balls a day.
+ * A fan with no last ball (since=0) gets the recent ones. A fan with one gets every ball after it.
+ */
+export function replayFrom(since: number, latest: number): number {
+  if (since === 0) return Math.max(0, latest - RECENT_BALLS);
+  // A seq from the future would hide every ball until the match caught up with it.
+  return Math.min(since, latest);
+}
 
 export interface Match { id: string; title: string; teamA: string; teamB: string; status: string; cycle: number }
 

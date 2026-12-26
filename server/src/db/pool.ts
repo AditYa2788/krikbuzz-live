@@ -6,3 +6,5 @@ import { config } from '../config.js';
 pg.types.setTypeParser(pg.types.builtins.INT8, Number);
 
 export const pool = new pg.Pool({ connectionString: config.DATABASE_URL, max: 10 });
+// Without a listener, a Postgres restart would crash this process. The pool reconnects by itself.
+pool.on('error', (err) => console.error('postgres:', err.message));

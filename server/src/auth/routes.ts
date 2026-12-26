@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { HttpError } from '../http/errors.js';
 import { login, signup } from './service.js';
 
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+const email = z.string().trim().toLowerCase().max(254).regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email address');
 // bcrypt only reads the first 72 bytes, so longer passwords are refused.
 const password = z.string().min(6).refine((value) => Buffer.byteLength(value) <= 72, 'Too long');
 const signupBody = z.object({ email, password, name: z.string().trim().min(1).max(60) });

@@ -70,6 +70,7 @@ Errors look like `{ "error": "CODE", "message": "..." }`. Send the token as `Aut
 | `POST /api/matches/:id/simulate` `{action}` | Admin only. 401 without a token, 403 for a fan |
 
 - **Paging:** `/balls` returns at most 5,000 balls. If `hasMore` is true, call again with the last `seq`.
+- **`since=0`:** the match never ends, so a fan who has seen nothing gets the latest 500 balls. Any other `since` gets every ball after it. The WebSocket does the same.
 - **Simulate actions:** `ball` (also the default for an empty body), `wicket`, `pause` (ends by itself after 60 s), `resume`, `reset-cycle`, and `speed` with `ms` from 500 to 3000.
 - **Extra endpoints:** `GET /api/matches/:id`, `GET .../chat`, `GET .../predictions/me`, `GET .../summaries`, and `/api/push/*`.
 

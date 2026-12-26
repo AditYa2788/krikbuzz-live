@@ -124,6 +124,11 @@ describe('push endpoints', () => {
   });
 });
 
+describe('insults aimed at people', () => {
+  it.each(['you are a stupid idiot', 'You are so dumb', 'ur trash', 'go die', 'what a moron'])('blocks "%s"', (text) => expect(failsWordList(text)).toBe(true));
+  it.each(['stupid shot', 'that was a dumb run out', 'garbage bowling today', 'you beauty!', 'thank you', 'this over is trash'])('allows "%s"', (text) => expect(failsWordList(text)).toBe(false));
+});
+
 describe('chat word list', () => {
   it('blocks abuse, including disguised abuse', () => {
     for (const bad of ['fuck off', 'F U C K you', 'f.u.c.k', 'sh1t player', 'you are a chutiya', 'MADARCHOD', 'I will kill you', 'साला मादरचोद', 'gandu', 'kameena']) {

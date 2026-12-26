@@ -13,7 +13,7 @@ const body = z.object({ question: z.string().trim().min(1).max(300) });
 // Asking needs no login, so the limit is per IP address. It protects the AI quota.
 const askLimiter = rateLimit({
   windowMs: 60_000,
-  limit: 20,
+  limit: 40,
   keyGenerator: (req) => ipKeyGenerator(req.ip ?? ''),
   message: { error: 'RATE_LIMITED', message: 'Too many questions. Please wait a minute.' },
 });

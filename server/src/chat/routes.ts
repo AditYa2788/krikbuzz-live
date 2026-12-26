@@ -6,7 +6,7 @@ import { HttpError } from '../http/errors.js';
 import { loadMatch } from '../matches/routes.js';
 import { publishEvent } from '../realtime/events.js';
 import { redis } from '../redis.js';
-import { isAllowed } from './moderation.js';
+import { failsWordList, passesAi } from './moderation.js';
 import { takeChatSlot } from './rateLimit.js';
 
 interface ChatMessage { id: number; userId: string; name: string; text: string; createdAt: Date }
@@ -30,15 +30,16 @@ chatRoutes.post('/:id/chat', requireAuth, loadMatch, async (req, res) => {
   const user = req.user!;
   const matchId = res.locals.match.id;
 
-  // The limit comes before moderation, so a spammer cannot use up our AI quota.
+  const blocked = () => new HttpError(422, 'MESSAGE_BLOCKED', 'This message breaks the chat rules, so it was not sent.');
+  // The word list is instant and free, so it comes first. A message it blocks does not use up one of the five.
+  if (failsWordList(input.data.text)) throw blocked();
+  // The limit comes before the AI check, so a spammer cannot use up our AI quota.
   const waitMs = await takeChatSlot(redis, user.id);
   if (waitMs > 0) {
     res.set('Retry-After', String(Math.ceil(waitMs / 1000)));
     throw new HttpError(429, 'RATE_LIMITED', 'You can send 5 messages every 10 seconds.');
   }
-  if (!(await isAllowed(input.data.text))) {
-    throw new HttpError(422, 'MESSAGE_BLOCKED', 'This message breaks the chat rules, so it was not sent.');
-  }
+  if (!(await passesAi(input.data.text))) throw blocked();
   const { rows } = await pool.query<Pick<ChatMessage, 'id' | 'createdAt'>>(
     'INSERT INTO chat_messages (match_id, user_id, text) VALUES ($1, $2, $3) RETURNING id, created_at AS "createdAt"',
     [matchId, user.id, input.data.text],

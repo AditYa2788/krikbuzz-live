@@ -33,6 +33,7 @@ predictionRoutes.get('/:id/leaderboard', loadMatch, async (_req, res) => {
   res.json({ leaderboard: await leaderboard(res.locals.match.id) });
 });
 
+/** Goes to every fan after every over, so it is kept short. GET /leaderboard has the longer list. */
 export async function broadcastLeaderboard(matchId: string): Promise<void> {
-  await publishEvent(matchId, { type: 'leaderboard', leaderboard: await leaderboard(matchId) });
+  await publishEvent(matchId, { type: 'leaderboard', leaderboard: await leaderboard(matchId, 100) });
 }

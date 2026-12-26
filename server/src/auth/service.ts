@@ -1,4 +1,5 @@
-import bcrypt from 'bcryptjs';
+// The native version hashes on other threads, so many sign-ups at once do not delay the live feed.
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { pool } from '../db/pool.js';

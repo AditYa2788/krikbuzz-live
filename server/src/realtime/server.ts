@@ -1,7 +1,7 @@
 import type { Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { config } from '../config.js';
-import { ballsSince, findMatch, lastSeq } from '../matches/repository.js';
+import { ballsSince, findMatch, lastSeq, replayFrom } from '../matches/repository.js';
 import { createRedis, redis } from '../redis.js';
 import { CHANNEL_PATTERN, matchIdFrom } from './events.js';
 import { Hub } from './hub.js';
@@ -9,11 +9,11 @@ import { Hub } from './hub.js';
 const PING_MS = 25_000;
 const COUNT_MS = 5_000;
 
-/** null = not given (live only), undefined = not a valid seq. */
+/** null = not given (live only), undefined = not a valid seq. A negative number means the same as 0: nothing seen yet. */
 export function parseSince(value: string | null): number | null | undefined {
   if (value === null || value === '') return null;
   const since = Number(value);
-  return Number.isSafeInteger(since) && since >= 0 ? since : undefined;
+  return Number.isSafeInteger(since) ? Math.max(0, since) : undefined;
 }
 
 function reject(socket: WebSocket, error: string, message: string): void {
@@ -38,7 +38,7 @@ export async function attachWebSockets(server: Server): Promise<Hub> {
       const query = new URL(request.url ?? '', 'http://localhost').searchParams;
       const matchId = query.get('matchId') ?? 'demo';
       const since = parseSince(query.get('since'));
-      if (since === undefined) return reject(socket, 'INVALID_SINCE', 'since must be a whole number, 0 or more.');
+      if (since === undefined) return reject(socket, 'INVALID_SINCE', 'since must be a whole number.');
       if (!(await findMatch(matchId))) return reject(socket, 'MATCH_NOT_FOUND', 'No such match.');
       const latest = await lastSeq(matchId);
       // Read the clock last: clients use serverTime to estimate their clock difference.
@@ -47,7 +47,7 @@ export async function attachWebSockets(server: Server): Promise<Hub> {
       }));
       const score = await redis.get(`score:${matchId}`);
       if (score) socket.send(score);
-      await hub.join(socket, matchId, since);
+      await hub.join(socket, matchId, since === null ? null : replayFrom(since, latest));
     } catch (err) {
       console.error('ws:', err);
       socket.close(1011, 'INTERNAL');
