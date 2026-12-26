@@ -1,7 +1,7 @@
 /**
  * Connects many fans to the live link, checks that every ball reaches every fan,
  * and that a reconnecting fan gets exactly the balls they missed.
- * Run from server/: npx tsx ../loadtest/ws50.ts [site] [clients] [seconds]
+ * Run: node loadtest/ws50.ts [site] [clients] [seconds]   (needs npm ci in server/ first)
  */
 import { createRequire } from 'node:module';
 // `ws` is installed in server/, so load it from there.
@@ -15,25 +15,31 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** How far the server clock is ahead of ours, taken from the fastest of several requests. */
 async function clockOffset(): Promise<{ offset: number; error: number }> {
-  let best = { offset: 0, error: Infinity };
-  for (let i = 0; i < 8; i += 1) {
+  const samples = await Promise.all(Array.from({ length: 8 }, measureClock));
+  return samples.reduce((best, sample) => (sample.error < best.error ? sample : best));
+}
+
+function measureClock(): Promise<{ offset: number; error: number }> {
+  return new Promise((resolve, reject) => {
     const socket = new WebSocket(wsUrl);
-    const result = await new Promise<{ offset: number; error: number }>((resolve, reject) => {
-      let sent = 0;
-      socket.on('open', () => { sent = Date.now(); socket.ping(); });
-      let rtt = 0;
-      socket.on('pong', () => { rtt = Date.now() - sent; });
-      socket.on('message', (data) => {
-        const message = JSON.parse(String(data));
-        if (message.type !== 'hello') return;
-        const received = Date.now();
-        setTimeout(() => { socket.close(); resolve({ offset: Date.parse(message.serverTime) + rtt / 2 - received, error: rtt / 2 }); }, 600);
-      });
-      socket.on('error', reject);
+    let pingedAt = 0;
+    let rtt: number | null = null;
+    let hello: { serverTime: number; receivedAt: number } | null = null;
+    const finish = () => {
+      if (rtt === null || hello === null) return;
+      socket.close();
+      resolve({ offset: hello.serverTime + rtt / 2 - hello.receivedAt, error: rtt / 2 });
+    };
+    socket.on('open', () => { pingedAt = Date.now(); socket.ping(); });
+    socket.on('pong', () => { rtt = Date.now() - pingedAt; finish(); });
+    socket.on('message', (data) => {
+      const message = JSON.parse(String(data));
+      if (message.type !== 'hello') return;
+      hello = { serverTime: Date.parse(message.serverTime), receivedAt: Date.now() };
+      finish();
     });
-    if (result.error < best.error) best = result;
-  }
-  return best;
+    socket.on('error', reject);
+  });
 }
 
 interface Fan { seqs: number[]; instance: string }
@@ -68,6 +74,7 @@ sockets.forEach((socket) => socket.close());
 const counted = [...arrivals.entries()].filter(([seq]) => seq > startSeq && seq <= endSeq);
 const latencies = counted.flatMap(([, ball]) => ball.times.map((time) => time - ball.createdAt)).sort((a, b) => a - b);
 const spreads = counted.map(([, ball]) => Math.max(...ball.times) - Math.min(...ball.times));
+const slowBalls = counted.map(([seq, ball]) => ({ seq, slowClients: ball.times.filter((time) => time - ball.createdAt > 1000).length })).filter((ball) => ball.slowClients > 0);
 const percentile = (p: number) => Math.round(latencies[Math.min(latencies.length - 1, Math.floor(latencies.length * p))]!);
 const expected = Array.from({ length: endSeq - startSeq }, (_, i) => startSeq + 1 + i);
 const complete = fans.filter((fan) => fan.seqs.filter((seq) => seq > startSeq && seq <= endSeq).join() === expected.join()).length;
@@ -87,6 +94,7 @@ const report = {
   site, clients: clientCount, instances: Object.fromEntries([...new Set(fans.map((f) => f.instance))].map((name) => [name, fans.filter((f) => f.instance === name).length])),
   balls: expected.length, clientsWithEveryBallInOrder: complete,
   latencyMs: { p50: percentile(0.5), p95: percentile(0.95), max: percentile(1), clockErrorMs: Math.round(error) },
+  deliveries: latencies.length, slowBalls,
   maxSpreadBetweenClientsMs: Math.max(...spreads), maxGapBetweenBallsMs: Math.max(...gaps),
   replay: { since, received: replayed.length, inOrderNoGapsNoDuplicates: replayOk },
 };

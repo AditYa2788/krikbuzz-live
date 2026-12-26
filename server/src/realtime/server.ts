@@ -40,8 +40,10 @@ export async function attachWebSockets(server: Server): Promise<Hub> {
       const since = parseSince(query.get('since'));
       if (since === undefined) return reject(socket, 'INVALID_SINCE', 'since must be a whole number, 0 or more.');
       if (!(await findMatch(matchId))) return reject(socket, 'MATCH_NOT_FOUND', 'No such match.');
+      const latest = await lastSeq(matchId);
+      // Read the clock last: clients use serverTime to estimate their clock difference.
       socket.send(JSON.stringify({
-        type: 'hello', instance: config.INSTANCE_NAME, serverTime: new Date().toISOString(), lastSeq: await lastSeq(matchId),
+        type: 'hello', instance: config.INSTANCE_NAME, lastSeq: latest, serverTime: new Date().toISOString(),
       }));
       const score = await redis.get(`score:${matchId}`);
       if (score) socket.send(score);

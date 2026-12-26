@@ -1,0 +1,5 @@
+{
+  "name": "krikbuzz-loadtest",
+  "private": true,
+  "type": "module"
+}
