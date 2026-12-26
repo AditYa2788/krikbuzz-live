@@ -50,9 +50,12 @@ function startCaptions(track: MediaStreamTrack, onWords: (words: string) => void
 
 /** Records one question. It stops by itself after a pause, and reports the loudness while it listens. */
 export async function record(deviceId: string, { onReady, onLevel, onWords }: Listener): Promise<Recording> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
+  // The sound meter can take a second to start, so start it while the microphone is opening.
   const audio = new AudioContext();
-  void audio.resume();
+  const [stream] = await Promise.all([
+    navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true }),
+    audio.resume(),
+  ]).catch((err) => { void audio.close(); throw err; });
   const analyser = audio.createAnalyser();
   audio.createMediaStreamSource(stream).connect(analyser);
   const samples = new Float32Array(analyser.fftSize);
@@ -63,21 +66,28 @@ export async function record(deviceId: string, { onReady, onLevel, onWords }: Li
   recorder.start(); // At once, so that words spoken early are kept.
   const stop = () => { if (recorder.state !== 'inactive') recorder.stop(); };
 
-  let words = '';
-  const stopCaptions = startCaptions(stream.getAudioTracks()[0]!, (text) => { words = text; onWords(text); });
-
   const openedAt = Date.now();
   let readyAt = 0;
   let lastLoud = 0;
   let loudMs = 0;
   let loudest = 0;
+  let words = '';
+  const markReady = () => { if (!readyAt) { readyAt = Date.now(); onReady(); } };
+  const stopCaptions = startCaptions(stream.getAudioTracks()[0]!, (text) => {
+    words = text;
+    // Recognised words are proof of speech, even if the sound meter missed it.
+    lastLoud = Date.now();
+    loudMs = MIN_SPEECH_MS;
+    markReady();
+    onWords(text);
+  });
+
   const timer = setInterval(() => {
     analyser.getFloatTimeDomainData(samples);
     const level = Math.sqrt(samples.reduce((sum, s) => sum + s * s, 0) / samples.length);
     if (!readyAt) {
       if (level === 0 && Date.now() - openedAt < WARM_UP_MS) return;
-      readyAt = Date.now();
-      onReady();
+      markReady();
     }
     loudest = Math.max(loudest, level);
     if (level > SPEAKING) { lastLoud = Date.now(); loudMs += CHECK_MS; }
@@ -95,7 +105,7 @@ export async function record(deviceId: string, { onReady, onLevel, onWords }: Li
       stream.getTracks().forEach((track) => track.stop());
       void audio.close();
       const label = stream.getAudioTracks()[0]?.label || 'Your microphone';
-      if (loudest < SILENT) reject(new SilentMicError(`No sound came from "${label}". Check that it is on, or choose another microphone below.`));
+      if (loudest < SILENT && !words) reject(new SilentMicError(`No sound came from "${label}". Check that it is on, or choose another microphone below.`));
       else resolve({ audio: new Blob(parts, { type: recorder.mimeType }), words });
     };
   });
