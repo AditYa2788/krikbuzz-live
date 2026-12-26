@@ -98,6 +98,9 @@ Other message types are `hello`, `score`, `commentary`, `chat`, `prediction_resu
 |---|---|---|---|---|---|
 | 1 | Pass | 65 ms | 246 ms | 259 ms | 50 of 50 |
 | 2 | Pass | 11 ms | 94 ms | 196 ms | 50 of 50 |
+| 3 | Pass | 36 ms | 62 ms | 72 ms | 50 of 50 |
+
+In a **10-minute run**, 50 fans dropped and reconnected 773 times. No ball was missed, repeated or out of order.
 
 With **500 clients** connected from the server itself through the public link, all 500 got every ball, and the slowest delivery took 135 ms.
 
