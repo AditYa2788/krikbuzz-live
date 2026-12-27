@@ -15,10 +15,10 @@ export function Scorecard({ score, summaries }: { score: Score | null; summaries
               <table className="mt-1 w-full text-sm">
                 <thead className="border-b border-line text-soft"><tr><th scope="col" className="py-2 text-left">Batter</th>{['R', 'B', '4s', '6s'].map((h) => <th key={h} scope="col" className={cell}>{h}</th>)}</tr></thead>
                 <tbody>{card.batters.map((b) => (
-                  <tr key={b.name} className="border-b border-line/60"><th scope="row" className="py-2 text-left font-normal">{b.name}{!b.out && <span className="text-soft"> not out</span>}</th><td className={`${cell} font-bold`}>{b.runs}</td><td className={cell}>{b.balls}</td><td className={cell}>{b.fours}</td><td className={cell}>{b.sixes}</td></tr>
+                  <tr key={b.name} className="border-b border-line/60"><th scope="row" className="py-2 text-left font-normal">{b.name}{!b.out && <span className="font-bold text-notout"> not out</span>}</th><td className={`${cell} font-bold`}>{b.runs}</td><td className={cell}>{b.balls}</td><td className={cell}>{b.fours}</td><td className={cell}>{b.sixes}</td></tr>
                 ))}</tbody>
               </table>
-              <p className="py-2 text-sm text-soft">Extras {card.extras}</p>
+              <p className="my-3 flex justify-between rounded bg-line/50 px-3 py-2 text-sm font-bold"><span>Extras</span> <span className="tabular-nums">{card.extras}</span></p>
               <table className="w-full text-sm">
                 <thead className="border-b border-line text-soft"><tr><th scope="col" className="py-2 text-left">Bowler</th>{['O', 'R', 'W'].map((h) => <th key={h} scope="col" className={cell}>{h}</th>)}</tr></thead>
                 <tbody>{card.bowlers.map((b) => (
