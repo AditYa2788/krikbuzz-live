@@ -10,6 +10,7 @@ export function ScoreHeader({ score, balls, connection, children }: { score: Sco
   const batter = (name: string) => score?.current.batters.find((b) => b.name === name);
   // Between innings the newest ball belongs to the old innings, so nobody is bowling yet.
   const bowler = newest?.innings === score?.innings ? score?.current.bowlers.find((b) => b.name === newest?.bowler) : undefined;
+  // Extras can make an over long: a phone shows its latest 6 balls, a computer 8.
   // On a phone the title bar scrolls away, so that only the score stays on screen.
   return (
     <header className="sticky -top-20 md:top-0 z-10 bg-pitch text-white shadow-md">
@@ -47,7 +48,7 @@ export function ScoreHeader({ score, balls, connection, children }: { score: Sco
                 {!score.result && score.requiredRate !== null && <span className="ml-4">Required rate <b className="text-white">{score.requiredRate.toFixed(2)}</b></span>}
               </p>
             </div>
-            <div className="rounded-lg bg-white/10 px-3 py-2 text-sm tabular-nums">
+            <div className="min-w-0 rounded-lg bg-white/10 px-3 py-2 text-sm tabular-nums">
               <ul aria-label="Batting now" className="grid grid-cols-2 gap-x-4 md:grid-cols-1 md:gap-y-1">
                 {[score.striker, score.nonStriker].map((name, i) => (
                   <li key={name} className="flex min-w-0 justify-between gap-2">
@@ -57,8 +58,11 @@ export function ScoreHeader({ score, balls, connection, children }: { score: Sco
                 ))}
               </ul>
               <div className="mt-1.5 flex min-h-8 items-center justify-between gap-3 border-t border-white/15 pt-1.5">
-                <p className="min-w-0 truncate text-white/85">{bowler ? <>{bowler.name} <b className="text-white">{bowler.wickets}/{bowler.runs}</b></> : 'Last over'}</p>
-                <ol aria-label={bowler ? 'This over' : 'Last over'} className="flex shrink-0 gap-1">{thisOver.slice(-7).map((ball) => <li key={ball.seq}><BallBadge ball={ball} small /></li>)}</ol>
+                <p className="flex min-w-0 gap-1.5 text-white/85">
+                  <span className="truncate">{bowler ? bowler.name.split(' ').at(-1) : 'Last over'}</span>
+                  {bowler && <b className="text-white">{bowler.wickets}/{bowler.runs}</b>}
+                </p>
+                <ol aria-label={bowler ? 'This over' : 'Last over'} className="flex shrink-0 gap-1">{thisOver.slice(-8).map((ball) => <li key={ball.seq} className="max-md:nth-last-[n+7]:hidden"><BallBadge ball={ball} small /></li>)}</ol>
               </div>
             </div>
           </div>
