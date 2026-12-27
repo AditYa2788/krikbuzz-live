@@ -10,6 +10,7 @@
   --color-ball: #be1e2d;
   --color-four: #1d5fa8;
   --color-six: #6b3fa0;
+  --color-highlight: #ffd86b;
   --color-notout: #14733f;
   --font-sans: 'Segoe UI', Roboto, 'Helvetica Neue', system-ui, sans-serif;
 }
@@ -18,7 +19,7 @@ body { @apply bg-paper text-ink antialiased; }
 button, input { font: inherit; }
 button:not(:disabled) { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--color-four); outline-offset: 2px; }
-header :focus-visible { outline-color: #ffd86b; }
+header :focus-visible { outline-color: var(--color-highlight); }
 
 @keyframes arrive { from { opacity: 0; transform: translateY(-8px); } }
 .arrive { animation: arrive 0.3s ease-out; }
